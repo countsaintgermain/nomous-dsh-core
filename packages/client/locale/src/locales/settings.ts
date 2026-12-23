@@ -42,3 +42,8 @@ export const ru = {
 export const pt = {
   'language.title': 'Idioma',
 } satisfies Record<keyof typeof en, string>
+
+/** Polish dictionary, checked against the English keys. */
+export const pl = {
+  'language.title': 'Język',
+} satisfies Record<keyof typeof en, string>

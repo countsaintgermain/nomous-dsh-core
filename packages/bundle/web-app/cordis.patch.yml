@@ -33,6 +33,17 @@
   config:
     packages: ['@deepseek-ai/dsh-file-reference']
 
+# Nomous shell pruning: no DeepSeek account, onboarding, product analytics,
+# session telemetry, chat import, or DeepSeek update controls.
+- id: deepseek-account
+  disabled: true
+
+- id: llm-deepseek-account
+  disabled: true
+
+- id: session-telemetry-otel
+  disabled: true
+
 # ── web-only host rows, the transport layer, and the browser roster ─────────
 
 # `dsh.client` rows are the browser roster the modules node half scans into
@@ -40,7 +51,7 @@
 - insert:
     - id: desktop-product-telemetry
       name: '@deepseek-ai/dsh-host-product-telemetry-otel'
-      disabled: !!js "ctx.get('profileContext')?.name !== 'desktop'"
+      disabled: true
       config:
         scheduledDelayMillis: 30000
         timeoutMillis: 15000
@@ -52,7 +63,7 @@
 
     - id: product-analytics
       name: '@deepseek-ai/dsh-client-product-analytics'
-      disabled: !!js "ctx.get('profileContext')?.name !== 'desktop'"
+      disabled: true
       config:
         enabled: true
         appVersion: !!js process.env.DSH_CLIENT_VERSION
@@ -157,9 +168,11 @@
     # reports an actionable error when its settings-domain provider is absent.
     - id: ui-settings-account
       name: '@deepseek-ai/dsh-client-ui-settings-account'
+      disabled: true
 
     - id: ui-account-notifications
       name: '@deepseek-ai/dsh-client-ui-account-notifications'
+      disabled: true
 
     - id: settings-controller
       name: '@deepseek-ai/dsh-api-settings-controller'
@@ -271,8 +284,13 @@
         # The listener's bind IP is accepted separately from this list.
         trustedHosts: !!js ctx.webStartup.trustedHosts
 
-    - id: authentication-token
-      name: '@deepseek-ai/dsh-host-authentication-token'
+    - id: authentication-nomous
+      name: '@deepseek-ai/dsh-host-authentication-nomous'
+      config:
+        sessionStorePath: !!js dshHomePath('nomous-auth', 'sessions.json')
+        localCredentialPath: !!js dshHomePath('nomous-auth', 'local-credential')
+        supabaseUrl: !!js process.env.NOMOUS_SUPABASE_URL ?? process.env.SUPABASE_URL
+        supabaseAnonKey: !!js process.env.NOMOUS_SUPABASE_ANON_KEY ?? process.env.SUPABASE_ANON_KEY
 
     # Raw Blob and ReadableStream uploads run independently of Connection's
     # RPC and generation service.
@@ -554,6 +572,7 @@
 
     - id: ui-settings-session-log
       name: '@deepseek-ai/dsh-client-ui-settings-session-log'
+      disabled: true
 
     # DeepSeek chat import: the owner-only upload route and the General
     # settings row that opens the import dialog. An archive is staged in the
@@ -561,6 +580,7 @@
     # restates the directory, or archives go to the system temporary directory.
     - id: deepseek-chat-import
       name: '@deepseek-ai/dsh-deepseek-chat-import'
+      disabled: true
       config:
         stagingDirectory: !!js dshHomePath('cache', 'deepseek-chat-import')
 

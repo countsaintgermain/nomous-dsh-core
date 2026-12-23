@@ -18,7 +18,6 @@ import { installDesktopQuitInspection } from './quit-inspection.ts'
 import { installPlatformSessionPublisher } from './platform-session.ts'
 import { installOperationDiagnostics } from './operation-diagnostics.ts'
 import { DesktopAuthenticationEnd, receiveDesktopSecret } from './authentication.ts'
-import * as DesktopAuthentication from '@deepseek-ai/dsh-host-authentication-desktop'
 
 async function main(): Promise<void> {
   const runId = randomUUID() as PluginOperationRunId
@@ -167,14 +166,12 @@ async function main(): Promise<void> {
   installPlatformSessionPublisher(ctx, (session) => {
     if (process.connected) process.send?.({ type: 'platform-session', session })
   })
-  await ctx.plugin(DesktopAuthentication, { readSecret: () => secret }).await()
+  // The parent IPC secret remains a private process-ownership handshake only. Workspace and API
+  // admission use the Nomous Supabase session boundary registered by the Host auth plugin.
+  void secret
   if (!canPublish()) return
-  const admission = ctx.connection.authentication.authenticate({
-    headers: { cookie: `dsh-desktop-session=${secret}` },
-  })
-  if ('rejection' in admission) throw new Error('Desktop authentication provider did not accept its startup credential')
   const url = `${ctx.webServer.protocol}//127.0.0.1:${String(ctx.webServer.port)}/`
-  const injections = ctx.webServer.collectIndexInjections(admission.peer)
+  const injections = ctx.webServer.collectIndexInjections(ctx.connection.browserPeer)
   if (!canPublish()) return
   process.send?.({ type: 'ready', url, injections }, (error) => { if (error !== null) console.error(error) })
 }

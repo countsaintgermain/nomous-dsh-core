@@ -1,0 +1,162 @@
+# Nomous DeepSeek Harness Fork
+
+## Pinned upstream
+
+- Upstream: `https://github.com/deepseek-ai/deepseek-harness.git`
+- Baseline: `dsh-v0.3.0-rc.4` (`22a53e17f6b4c38096bfa655da76c46f2f9887b3`), the latest published DSH release on the `latest` channel
+- Working branch: `nomous/main`
+- Upstream tags: merge-only (`upstream` remote)
+
+DSH is a developer-preview project and publishes no non-prerelease release at
+this baseline. Every fork change must be registered in `FORK_CHANGES.md` and
+`fork-changes.json`; unregistered files fail the register check.
+
+## What this fork adds
+
+The fork owns only behaviour that cannot be delivered through public DSH
+plugins or bundle patches:
+
+- Nomous application identity, icon, window/browser title, branding, Polish
+  locale, dark default theme, and About content.
+- Settings pruning and removal of DeepSeek account, onboarding/welcome,
+  product analytics, telemetry, and the DeepSeek update feed.
+- The server-side Supabase auth host plugin and the Electron desktop
+  bootstrap/auth gate.
+- Unsigned macOS arm64 packaging and manual distribution.
+
+The case workspace, hidden legal skills, case tools/commands, storage, Case UI,
+guards, audit, and export live in the external Nomous bundle
+`@nomous/case-workspace-dsh` in the `nomous-dsh` repository. Do not move case
+domain logic into this fork.
+
+The fork keeps AI model names, model parameters, backend APIs, SQLite schema,
+case data, and existing `nomous-opencode` behaviour unchanged. Model/provider
+selection remains deployment- or profile-configured.
+
+## Implemented shell patch summary
+
+- **Identity/branding:** `appId` `ai.nomous.desktop`, product name/window title
+  Nomous, Nomous icon set, browser title `Nomous`, sidebar brand slots,
+  blank-home frame, Nomous About section, account action, dark default theme,
+  and Polish first-launch locale/dictionaries (`pl`).
+- **Pruning/DeepSeek removal:** disabled `deepseek-account`,
+  `llm-deepseek-account`, desktop/session product telemetry, product analytics,
+  `ui-settings-account`, `ui-account-notifications`, session-log upload row,
+  chat import, DeepSeek onboarding/welcome dialogs, and the DeepSeek updater
+  feed (coordinator source disabled, update menu/schedule removed, settings
+  update group/badges removed).
+- **Auth:** `@deepseek-ai/dsh-host-authentication-nomous` registers the
+  `connection.authentication` provider and public `/auth/*` routes (trailing
+  slash supported): sign-in/Google PKCE/recovery/reset/logout/session/assets.
+  Session cookies are opaque `nomous_session` values (`HttpOnly`,
+  `SameSite=Lax`, `Path=/`, `Secure` on TLS); only SHA-256 digests are stored
+  in `$DSH_HOME/nomous-auth/sessions.json` (`0600`, 30-day bounded lifetime,
+  overridable with `NOMOUS_SESSION_TTL_MS`). Supabase credentials resolve from
+  `NOMOUS_SUPABASE_URL`/`NOMOUS_SUPABASE_ANON_KEY` with
+  `SUPABASE_URL`/`SUPABASE_ANON_KEY` fallback; tokens stay server-side and
+  unexpired local sessions work during Supabase outages.
+  `$DSH_HOME/nomous-auth/local-credential` (`0600`) is the header-only Basic
+  credential (`nomous:<value>`) for local CLI/API clients; never place it in a
+  launch URL.
+- **Desktop gate:** `apps/desktop-host` no longer mounts the private desktop
+  credential provider; the `dsh://app` protocol bridge serves the Host Nomous
+  sign-in screen until `/auth/session` is valid, then forwards only the
+  `nomous_session` cookie for shell/API/WebSocket access. The parent IPC secret
+  is used only for process ownership. Bypass removal is guarded by
+  `apps/desktop/tests/nomous-auth-gate.spec.ts`.
+- **Model/provider configuration:** no model names or parameters are changed in
+  this fork. Providers remain deployment/profile-configured through DSH profile
+  patches and the existing `llm-*` settings/credential surfaces; configure the
+  desired provider route before model use. The packaged runtime smoke verifies
+  that the configured provider listing RPC path works through the Nomous auth
+  gate.
+
+## Toolchain
+
+Required at the pinned baseline (verified locally on 2026-12-22):
+
+- Node.js `^24.22.3` or `>=26.13.1` (`node -v` verified: `v26.15.1`)
+- Corepack-enabled pnpm `11.28.5` (`pnpm -v` verified: `11.28.5`)
+- macOS arm64 for the unsigned desktop package
+
+## Build and test runbook
+
+Run commands from the fork root:
+
+```sh
+# Install workspace dependencies
+pnpm install --frozen-lockfile
+
+# Source typecheck and lint
+pnpm run typecheck
+pnpm run lint
+
+# Build all artifacts and run the repository-wide typecheck
+pnpm run build
+
+# Build artifacts only (for local launch/tests against built packages)
+pnpm run build:artifacts
+
+# Launch the web profile from the built artifacts
+pnpm run start:web
+
+# Launch the desktop profile from the built artifacts
+pnpm run start:desktop
+
+# Focused test example
+pnpm exec vitest run <path-to-test>
+
+# Unsigned macOS arm64 desktop package
+pnpm run package:desktop:mac:arm64:unsigned
+
+# Fork register check and focused desktop auth-gate tests
+node scripts/check-nomous-fork-register.mjs
+pnpm exec vitest run apps/desktop/tests/web-document.spec.ts apps/desktop/tests/nomous-auth-gate.spec.ts
+```
+
+Product-repository checks are run from `nomous-dsh`:
+
+```sh
+# DSH acceptance profile (isolated temporary DSH_HOME + Supabase mock)
+NOMOUS_DSH_DIR=/path/to/nomous-dsh-core npm --prefix acceptance-tests run test:dsh
+
+# Spec validation gate
+bash scripts/spec-validate.sh
+```
+
+For plugin development, the external bundle under `nomous-dsh/dsh-plugin/` is
+built with its own package scripts and loaded from an isolated temporary
+`DSH_HOME` profile; tests must not modify `~/.dsh/profiles/desktop`.
+
+## Rollback
+
+- To roll back the product shell patch, revert the registered files in
+  `fork-changes.json` to the pinned upstream commit
+  `22a53e17f6b4c38096bfa655da76c46f2f9887b3` (or reset the fork branch to
+  `dsh-v0.3.0-rc.4`), then rebuild with `pnpm install && pnpm run build`.
+- To roll back product deployment, do not distribute
+  `nomous-0.3.0-rc.4-mac-arm64-unsigned.dmg` and remove the external
+  `dsh-plugin/` bundle from the DSH profile. No `nomous-opencode`, backend,
+  SQLite, case data, AI model configuration, or `~/.dsh` user profile data is
+  migrated or modified by this port, so rollback requires no data migration.
+- Re-run `node scripts/check-nomous-fork-register.mjs` after any rollback so the
+  register matches the working tree.
+
+## Fork change rules
+
+- Keep shell patches in fork-owned modules and register every changed file.
+- Do not commit credentials or `.env` files.
+- Keep AI model names/parameters unchanged without an explicit direct user
+  command.
+- Preserve MIT and third-party notices and remove DeepSeek trademarks from
+  product identity where required.
+- Keep the existing user DSH profiles untouched in development and tests.
+- Record upstream merges and the new baseline in this file and the register.
+
+## Packaging artifact metadata (2026-12-22)
+
+- Output: `apps/desktop/.desktop-build/targets/mac-arm64/unsigned-artifacts/nomous-0.3.0-rc.4-mac-arm64-unsigned.dmg`
+- Size: 273 MB
+- SHA-256: `2114f0a69d5618bf9bee768223c8e193c44dde00b5a0e4aaa22899422e5a4b42`
+- Signing/notarization: none (ad-hoc unsigned DMG); update feed: disabled.
+- Packaged runtime smoke: PASS (sign-in gate, provider RPC path, bundled plugin/Office paths).

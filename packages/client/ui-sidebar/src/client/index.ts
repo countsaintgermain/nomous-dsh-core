@@ -53,6 +53,18 @@ export const inject = ['slots', 'layout', 'uiWorkspace', 'locale', 'shortcuts']
 export function apply(ctx: ClientContext): void {
   const workspaceNavigation = ctx.get('uiWorkspace') as unknown as WorkspaceNavigation
   ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-sidebar: dictionaries')
+  ctx.effect(() => ctx.locale.register(NS, 'pl', {
+    'panels.unpinTooltip': 'Odepnij z lewego paska bocznego',
+    'panels.unpin': 'Odepnij {name} z paska bocznego',
+    'session.new': 'Nowa sesja',
+    'session.new.label': 'Nowa sesja',
+    'toggle.open': 'Otwórz pasek boczny',
+    'toggle.collapse': 'Zwiń pasek boczny',
+    'panels.label': 'Panele globalne',
+    'navigation.label': 'Nawigacja',
+    'panels.more': 'Więcej',
+    'version.copied': 'Skopiowano wersję',
+  }), 'ui-sidebar: Polish dictionary')
   const panels = createSnapshotStore<readonly SidebarPanelMetadata[]>([])
   const syncPanels = (): void => {
     const next = ctx.slots.entriesOfSlot('sidebar.panellist').map(({ options }) => {

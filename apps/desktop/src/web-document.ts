@@ -70,17 +70,38 @@ const WITHHELD_RESPONSE_HEADERS = [
 /** Host routes whose responses carry immutable cache headers keyed by a per-process revision. */
 const PLUGIN_BUNDLE_PATH = /^\/plugins\//u
 
+/** Main-process holder for the Host-issued Nomous session cookie; never exposed to page scripts. */
+export interface HostSessionCookie {
+  cookie: string | undefined
+}
+
+/** Update the main-process cookie from one Host response's Set-Cookie headers. */
+function captureSessionCookie(session: HostSessionCookie, headers: Headers): void {
+  const getSetCookie = Reflect.get(headers, 'getSetCookie') as (() => string[]) | undefined
+  const values = typeof getSetCookie === 'function'
+    ? getSetCookie.call(headers)
+    : headers.get('set-cookie') === null ? [] : [headers.get('set-cookie') as string]
+  for (const value of values) {
+    const first = value.split(';', 1)[0]?.trim() ?? ''
+    const equals = first.indexOf('=')
+    if (equals < 0 || first.slice(0, equals) !== 'nomous_session') continue
+    const token = first.slice(equals + 1).trim()
+    const cleared = token === '' || /(?:^|;\s*)max-age=0(?:;|$)/iu.test(value)
+    session.cookie = cleared ? undefined : `nomous_session=${token}`
+  }
+}
+
 /**
- * Forward local application requests to its authenticated Host, preserving streaming and cancellation.
+ * Forward local application requests to its Host, preserving streaming and cancellation.
  * Plugin bundle responses lose their `cache-control` for `no-store`: the Host marks them immutable
  * under a revision that changes every launch, so Chromium's disk cache would only accumulate bundles
  * no later launch can reuse.
  * @param request - Request from the application origin.
  * @param host - Owned Host URL.
- * @param cookie - Desktop-private credential carried in the Cookie header for the owned Host.
+ * @param credential - Legacy fixed Cookie header or the mutable Nomous session holder.
  * @returns Host response without connection-level headers.
  */
-export async function forwardWebRequest(request: Request, host: string, cookie: string): Promise<Response> {
+export async function forwardWebRequest(request: Request, host: string, credential: string | HostSessionCookie): Promise<Response> {
   const source = new URL(request.url)
   const origin = request.headers.get('origin')
   if (origin !== null && origin !== 'dsh-app://app') return new Response(null, { status: 403 })
@@ -89,9 +110,14 @@ export async function forwardWebRequest(request: Request, host: string, cookie: 
   target.search = source.search
   const headers = new Headers(request.headers)
   for (const name of ['host', 'origin', 'cookie', 'sec-fetch-site']) headers.delete(name)
-  headers.set('cookie', cookie)
+  const session = typeof credential === 'string' ? undefined : credential
+  const cookie = typeof credential === 'string' ? credential : session?.cookie
+  if (cookie !== undefined) headers.set('cookie', cookie)
+  headers.set('origin', target.origin)
+  headers.set('sec-fetch-site', 'same-origin')
   const init = { method: request.method, headers, body: request.body, signal: request.signal, duplex: 'half', redirect: 'manual' as const }
   const response = await fetch(target, init)
+  if (session !== undefined) captureSessionCookie(session, response.headers)
   const outgoing = new Headers(response.headers)
   for (const name of WITHHELD_RESPONSE_HEADERS) outgoing.delete(name)
   if (PLUGIN_BUNDLE_PATH.test(source.pathname)) outgoing.set('cache-control', 'no-store')

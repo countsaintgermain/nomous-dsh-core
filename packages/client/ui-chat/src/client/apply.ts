@@ -157,6 +157,28 @@ export function apply(ctx: Context): void {
   })
 
   ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-chat: dictionaries')
+  ctx.effect(() => ctx.locale.register(NS, 'pl', {
+    'message.stepProcess.thinking': 'Analizuję żądanie',
+    'message.stepProcess.read': 'Czytam pliki',
+    'message.stepProcess.write': 'Zapisuję pliki',
+    'message.stepProcess.search': 'Przeszukuję kod',
+    'message.stepProcess.edit': 'Edytuję pliki',
+    'message.stepProcess.commands': 'Uruchamiam polecenia',
+    'message.stepProcess.code': 'Uruchamiam kod',
+    'message.stepProcess.webSearch': 'Przeszukuję internet',
+    'message.stepProcess.waiting': 'Czekam na Twoje działanie',
+    'message.turnProcess.worked': 'Zakończono',
+    'message.turnProcess.failed': 'Niepowodzenie',
+    'view.chat': 'Czat',
+    'image.open': 'Pokaż pełny obraz',
+    'image.loading': 'Ładowanie obrazu…',
+    'chat.loadingHistory': 'Ładowanie historii…',
+    'chat.loadOlder': 'Wczytaj wcześniejsze',
+    'chat.toBottom': 'Wróć na dół',
+    'chat.deepDiving': 'Głębokie przetwarzanie',
+    'chat.turnNavigation.label': 'Nawigacja po turach',
+    'settings.performance.title': 'Wydajność i użycie',
+  }), 'ui-chat: Polish dictionary')
   const t = ctx.locale.bind(NS)
   const chatStore = createChatStore()
   const chatScrollPositions = new Map<SessionId, ChatScrollPosition>()

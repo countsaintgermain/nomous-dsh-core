@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { forwardWebRequest, removeLegacyHostCookies, serveWebDocument } from '../src/web-document.ts'
+import { forwardWebRequest, removeLegacyHostCookies, serveWebDocument, type HostSessionCookie } from '../src/web-document.ts'
 
 const roots: string[] = []
 afterEach(async () => {
@@ -39,7 +39,9 @@ it('forwards upload bytes and cancellation with Host credentials while keeping t
   const [target, init] = fetch.mock.calls[0] as [URL, RequestInit]
   expect(target.href).toBe('http://127.0.0.1:1234/api/upload?name=file')
   expect(new Headers(init.headers).get('cookie')).toBe('dsh-desktop-session=owned')
-  for (const name of ['origin', 'host', 'sec-fetch-site']) expect(new Headers(init.headers).get(name)).toBeNull()
+  expect(new Headers(init.headers).get('origin')).toBe('http://127.0.0.1:1234')
+  expect(new Headers(init.headers).get('sec-fetch-site')).toBe('same-origin')
+  expect(new Headers(init.headers).get('host')).toBeNull()
   expect(new Headers(init.headers).get('accept')).toBe('text/plain')
   expect(request.headers.get('cookie')).toBe('untrusted')
   expect(init.signal).toBe(request.signal)
@@ -80,6 +82,25 @@ it('refuses another page origin without forwarding its request', async () => {
   const response = await forwardWebRequest(new Request('dsh-app://app/api/read', { headers: { origin: 'https://other.example' } }), 'http://127.0.0.1:1234/', 'session=owned')
   expect(response.status).toBe(403)
   expect(fetch).not.toHaveBeenCalled()
+})
+
+it('captures the Host Nomous session cookie and forwards it without exposing it to the renderer', async () => {
+  const session: HostSessionCookie = { cookie: undefined }
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(new Response('invalid', { headers: { 'set-cookie': 'nomous_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0' } }))
+    .mockResolvedValueOnce(new Response('{}', { headers: { 'set-cookie': 'nomous_session=token-1; HttpOnly; SameSite=Lax; Path=/; Max-Age=3600' } }))
+    .mockResolvedValueOnce(new Response('ok'))
+    .mockResolvedValueOnce(new Response('ok', { headers: { 'set-cookie': 'nomous_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0' } }))
+  vi.stubGlobal('fetch', fetch)
+  await forwardWebRequest(new Request('dsh-app://app/auth/login', { method: 'POST', headers: { origin: 'dsh-app://app' } }), 'http://127.0.0.1:1234/', session)
+  expect(session.cookie).toBeUndefined()
+  const login = await forwardWebRequest(new Request('dsh-app://app/auth/login', { method: 'POST', headers: { origin: 'dsh-app://app' } }), 'http://127.0.0.1:1234/', session)
+  expect(session.cookie).toBe('nomous_session=token-1')
+  expect(login.headers.get('set-cookie')).toBeNull()
+  await forwardWebRequest(new Request('dsh-app://app/api/read', { headers: { origin: 'dsh-app://app' } }), 'http://127.0.0.1:1234/', session)
+  expect(new Headers((fetch.mock.calls[2] as [URL, RequestInit])[1].headers).get('cookie')).toBe('nomous_session=token-1')
+  await forwardWebRequest(new Request('dsh-app://app/auth/logout', { method: 'POST', headers: { origin: 'dsh-app://app' } }), 'http://127.0.0.1:1234/', session)
+  expect(session.cookie).toBeUndefined()
 })
 
 it('removes only legacy Host authentication cookies for the Host hostname', async () => {

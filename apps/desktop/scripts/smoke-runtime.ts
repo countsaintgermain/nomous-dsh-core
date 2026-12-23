@@ -4,6 +4,7 @@ import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSyn
 import { rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { randomUUID } from 'node:crypto'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { fileURLToPath } from 'node:url'
@@ -186,29 +187,46 @@ export function apply(ctx) {
       timer = setTimeout(() => { reject(new Error('desktop runtime: Host readiness exceeded 120 seconds')) }, 120_000)
     })])
     clearTimeout(timer)
-    const cookie = ready.authenticationCookie
-    const response = await fetch(new URL('/', ready.url), { headers: { cookie } })
+    const signInPage = await fetch(new URL('/', ready.url))
+    const signInHtml = await signInPage.text()
+    if (signInPage.status !== 200 || !signInHtml.includes('id="login-form"') || signInHtml.includes('__DSH_BOOT__')) {
+      throw new Error('desktop runtime: packaged sign-in screen smoke failed')
+    }
+    const credential = readFileSync(join(home, 'nomous-auth', 'local-credential'), 'utf8').trim()
+    const authorization = `Basic ${Buffer.from(`nomous:${credential}`).toString('base64')}`
+    const response = await fetch(new URL('/', ready.url), { headers: { authorization } })
     if (response.status !== 200 || !(await response.text()).includes('<html')) {
       throw new Error('desktop runtime: packaged frontend smoke failed')
     }
-    const pluginResponse = await fetch(new URL('/desktop-smoke', ready.url), { headers: { cookie } })
+    const pluginResponse = await fetch(new URL('/desktop-smoke', ready.url), { headers: { authorization } })
     if (await pluginResponse.text() !== 'plugin route ready') throw new Error('desktop runtime: plugin HTTP route failed')
+    const origin = new URL(ready.url).origin
+    const providers = await fetch(new URL('/api/llm/listConfigurableProviders', origin), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin, authorization },
+      body: JSON.stringify({ type: 'client-request', rpcId: randomUUID(), method: 'llm/listConfigurableProviders', payload: { args: {} } }),
+      signal: AbortSignal.timeout(30_000),
+    })
+    const providerBody = await providers.json().catch(() => undefined) as { result?: { ok?: boolean } } | undefined
+    if (!providers.ok || providerBody?.result?.ok !== true) {
+      throw new Error('desktop runtime: configured model/provider path smoke failed')
+    }
     const installation = await fetch(new URL('/desktop-smoke-install', ready.url), {
-      headers: { cookie }, signal: AbortSignal.timeout(120_000),
+      headers: { authorization }, signal: AbortSignal.timeout(120_000),
     })
     const installationResult = await installation.text()
-    const installed = await fetch(new URL('/desktop-smoke-installed', ready.url), { headers: { cookie } })
+    const installed = await fetch(new URL('/desktop-smoke-installed', ready.url), { headers: { authorization } })
     if (!installation.ok || !installed.ok || await installed.text() !== 'installed plugin ready') {
       throw new Error(`desktop runtime: bundled pnpm plugin installation failed: ${installationResult}`)
     }
-    const skills = await fetch(new URL('/desktop-smoke-skills', ready.url), { headers: { cookie }, signal: AbortSignal.timeout(120_000) })
+    const skills = await fetch(new URL('/desktop-smoke-skills', ready.url), { headers: { authorization }, signal: AbortSignal.timeout(120_000) })
     if (!skills.ok) throw new Error(`desktop runtime: Office skill loading failed: ${await skills.text()}`)
     const loadedSkills = await skills.json() as { name: string; bytes: number }[]
     assertOfficeSkillsLoadable(loadedSkills)
     console.log('desktop runtime: packaged Office skills listed and loaded')
     for (const { extension } of inputs) {
       const converted = await fetch(new URL(`/desktop-smoke-office/${extension}`, ready.url), {
-        headers: { cookie }, signal: AbortSignal.timeout(120_000),
+        headers: { authorization }, signal: AbortSignal.timeout(120_000),
       })
       if (!converted.ok) throw new Error(`desktop runtime: ${extension} conversion failed: ${await converted.text()}`)
       const pdf = Buffer.from(await converted.arrayBuffer())
@@ -219,7 +237,7 @@ export function apply(ctx) {
     }
     for (const { extension } of inputs) {
       const operations = await fetch(new URL(`/desktop-smoke-office-operations/${extension}`, ready.url), {
-        headers: { cookie }, signal: AbortSignal.timeout(240_000),
+        headers: { authorization }, signal: AbortSignal.timeout(240_000),
       })
       if (!operations.ok) throw new Error(`desktop runtime: ${extension} Office operations failed: ${await operations.text()}`)
       const result = await operations.json() as { images: string[]; converted: string; recalculated: string | null }

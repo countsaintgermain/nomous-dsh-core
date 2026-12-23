@@ -1,0 +1,168 @@
+{
+  "baseline": {
+    "tag": "dsh-v0.3.0-rc.4",
+    "commit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
+    "upstream": "https://github.com/deepseek-ai/deepseek-harness.git"
+  },
+  "globalWatch": [
+    "packages/client/modules/**",
+    "packages/client/ui-slots/**",
+    "packages/client/ui-renderer/**",
+    "packages/api/remotes/**",
+    "packages/typert/**",
+    "packages/boot/app-boot/**",
+    "packages/bundle/**",
+    "packages/host/webserver/**",
+    "packages/client/connection/**",
+    "packages/host/authentication-*/**",
+    "packages/skill/skill/**",
+    "packages/skill/tool-skill/**",
+    "apps/desktop/**",
+    "apps/desktop-host/**"
+  ],
+  "entries": [
+    {
+      "id": "FC-001",
+      "title": "Fork documentation, baseline, and change register",
+      "risk": "P3",
+      "watch": [],
+      "owners": [
+        "@countsaintgermain"
+      ],
+      "requires": [
+        "manual review",
+        "node scripts/check-nomous-fork-register.mjs"
+      ],
+      "auto_merge": "deny",
+      "files": [
+        "NOMOUS.md",
+        "FORK_CHANGES.md",
+        "fork-changes.json",
+        "scripts/check-nomous-fork-register.mjs"
+      ]
+    },
+    {
+      "id": "FC-002",
+      "title": "Nomous application identity, branding assets, and unsigned macOS packaging configuration",
+      "risk": "P1",
+      "watch": [
+        "apps/desktop/scripts/**",
+        "apps/desktop/resources/**",
+        "apps/web/index.html",
+        "scripts/client-build-environment.ts"
+      ],
+      "owners": [
+        "@countsaintgermain"
+      ],
+      "requires": [
+        "pnpm run typecheck",
+        "pnpm run build",
+        "pnpm run package:desktop:mac:arm64:unsigned"
+      ],
+      "auto_merge": "deny",
+      "files": [
+        "apps/desktop/resources/icon-macos.png",
+        "apps/desktop/resources/icon-macos.svg",
+        "apps/desktop/resources/icon-windows.png",
+        "apps/desktop/resources/icon-windows.svg",
+        "apps/desktop/resources/icon.png",
+        "apps/desktop/resources/icon.svg",
+        "apps/desktop/scripts/desktop-build-paths.mjs",
+        "apps/desktop/scripts/desktop-package-environment.mjs",
+        "apps/desktop/scripts/development-app.ts",
+        "apps/desktop/scripts/electron-builder-config.mjs",
+        "apps/desktop/scripts/package-macos.ts",
+        "apps/desktop/scripts/package-target.ts",
+        "apps/desktop/scripts/smoke-runtime.ts",
+        "apps/web/index.html",
+        "scripts/client-build-environment.ts"
+      ]
+    },
+    {
+      "id": "FC-003",
+      "title": "Nomous branding, Polish locale, dark default theme, About, account action, and settings pruning",
+      "risk": "P2",
+      "watch": [
+        "packages/client/locale/**",
+        "packages/client/ui-brand-official/**",
+        "packages/client/ui-theme/**",
+        "packages/client/ui-sidebar/**",
+        "packages/client/ui-settings-general/**",
+        "packages/client/ui-settings-models/**"
+      ],
+      "owners": [
+        "@countsaintgermain"
+      ],
+      "requires": [
+        "pnpm run build",
+        "client bundle tests",
+        "DSH acceptance shell scenarios"
+      ],
+      "auto_merge": "deny",
+      "files": [
+        "packages/client/locale/src/client/index.ts",
+        "packages/client/locale/src/locales/index.ts",
+        "packages/client/locale/src/locales/pl.ts",
+        "packages/client/locale/src/locales/settings.ts",
+        "packages/client/ui-brand-official/package.json",
+        "packages/client/ui-brand-official/src/client/Brand.tsx",
+        "packages/client/ui-brand-official/src/client/NomousAbout.tsx",
+        "packages/client/ui-brand-official/src/client/NomousAccountAction.tsx",
+        "packages/client/ui-brand-official/src/client/NomousHomeFrame.tsx",
+        "packages/client/ui-brand-official/src/client/index.ts",
+        "packages/client/ui-brand-official/tsconfig.json",
+        "packages/client/ui-settings-general/src/client/index.ts",
+        "packages/client/ui-settings-models/src/client/index.ts",
+        "packages/client/ui-sidebar/src/client/index.ts",
+        "packages/client/ui-theme/src/theme-settings.ts",
+        "packages/client/ui-conversation/src/client/apply.ts",
+        "packages/client/ui-chat/src/client/apply.ts",
+        "packages/client/ui-workspace/src/client/index.ts"
+      ]
+    },
+    {
+      "id": "FC-004",
+      "title": "Nomous Supabase authentication gate, DeepSeek update-feed removal, pruning, and desktop bootstrap hardening",
+      "risk": "P0",
+      "watch": [
+        "packages/host/authentication-nomous/**",
+        "packages/bundle/web-app/**",
+        "apps/desktop/src/main.ts",
+        "apps/desktop/src/web-document.ts",
+        "apps/desktop/src/update-coordinator.ts",
+        "apps/desktop-host/src/index.ts"
+      ],
+      "owners": [
+        "@countsaintgermain"
+      ],
+      "requires": [
+        "security review",
+        "pnpm run typecheck",
+        "pnpm run build",
+        "DSH acceptance auth scenarios",
+        "packaged runtime smoke"
+      ],
+      "auto_merge": "deny",
+      "files": [
+        "apps/desktop-host/src/index.ts",
+        "apps/desktop/src/locale.ts",
+        "apps/desktop/src/main.ts",
+        "apps/desktop/src/update-coordinator.ts",
+        "apps/desktop/src/web-document.ts",
+        "packages/bundle/web-app/cordis.patch.yml",
+        "packages/bundle/web-app/package.json",
+        "packages/host/authentication-nomous/package.json",
+        "packages/host/authentication-nomous/src/index.ts",
+        "packages/host/authentication-nomous/src/pages.ts",
+        "packages/host/authentication-nomous/src/session-store.ts",
+        "packages/host/authentication-nomous/src/supabase.ts",
+        "packages/host/authentication-nomous/tsconfig.json",
+        "pnpm-lock.yaml",
+        "tsconfig.base.json",
+        "tsconfig.host.json",
+        "apps/desktop/tests/web-document.spec.ts",
+        "apps/desktop/tests/nomous-auth-gate.spec.ts"
+      ]
+    }
+  ]
+}

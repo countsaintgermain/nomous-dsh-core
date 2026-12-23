@@ -187,6 +187,30 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
   })
 
   ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-conversation: dictionaries')
+  ctx.effect(() => ctx.locale.register(NS, 'pl', {
+    'quote.remove': 'Usuń cytat',
+    'placeholder.default': 'Wiadomość lub zadanie, / polecenia, @ pliki lub sesje',
+    'placeholder.unavailable': 'Sesja niedostępna',
+    'placeholder.hero': 'Opisz, co chcesz zrobić, / polecenia, @ pliki lub sesje',
+    'placeholder.workspace': 'Wybierz przestrzeń roboczą, aby rozpocząć',
+    'placeholder.steerQueue': 'Cmd/Ctrl+Enter steruje wszystkimi wiadomościami w kolejce',
+    'input.commands': 'Dodaj pliki lub uruchom polecenia',
+    'input.file': 'Plik',
+    'input.stop': 'Zatrzymaj generowanie',
+    'input.send': 'Wyślij wiadomość',
+    'input.continue': 'Kontynuuj generowanie',
+    'input.sending': 'Wysyłanie wiadomości',
+    'input.send.queue': 'Dodaj do kolejki',
+    'input.send.steer': 'Steruj wiadomością',
+    'hero.headline': 'W nieznane',
+    'hero.preview': 'Podgląd',
+    'hero.chooseWorkspace': 'Wybierz przestrzeń roboczą',
+    'header.more': 'Więcej działań',
+    'session.hierarchy': 'Hierarchia sesji',
+    'session.moreViews': 'Więcej widoków konwersacji',
+    'todo.title': 'Zadania',
+    'detail.state': 'Status',
+  }), 'ui-conversation: Polish dictionary')
   const t = ctx.locale.bind(NS)
   const conversationStore = createConversationStore()
   const submissionPolicy = new ComposerSubmissionPolicy(
