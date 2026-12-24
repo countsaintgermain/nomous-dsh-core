@@ -52,8 +52,8 @@ export function typertArtifactChecks({ root, productRoot }) {
     check(
       'typert-remote-contract',
       'npm',
-      ['--prefix', dshPlugin, 'exec', '--', 'vitest', 'run', 'test/remote-export.test.ts'],
-      root,
+      ['exec', '--', 'vitest', 'run', 'test/remote-export.test.ts'],
+      dshPlugin,
     ),
   ]
 }
