@@ -20,6 +20,9 @@ permissions:
   pull-requests: write
   issues: write
 
+env:
+  DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: ${{ vars.DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER }}
+
 concurrency:
   group: upstream-sync
   cancel-in-progress: false
