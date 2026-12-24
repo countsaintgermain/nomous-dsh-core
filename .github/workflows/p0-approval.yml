@@ -1,0 +1,32 @@
+name: P0 approval
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: ${{ vars.DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER }}
+
+jobs:
+  approve:
+    if: github.event.label.name == 'p0-approved' && github.event.sender.login == 'countsaintgermain'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Re-check the risk gate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          LABELS="$(gh pr view ${{ github.event.pull_request.number }} --json labels --jq '.labels[].name' | paste -sd, -)"
+          RISK="$(printf '%s' "$LABELS" | tr ',' '\n' | sed -n 's/^risk://p' | head -1)"
+          node scripts/ci/risk-gate.mjs --risk "$RISK" --labels "$LABELS"
+      - name: Enable auto-merge only when the flag is true
+        if: vars.AUTO_MERGE_ENABLED == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh pr merge ${{ github.event.pull_request.number }} --auto --merge

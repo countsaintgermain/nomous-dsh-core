@@ -153,6 +153,58 @@ built with its own package scripts and loaded from an isolated temporary
 - Keep the existing user DSH profiles untouched in development and tests.
 - Record upstream merges and the new baseline in this file and the register.
 
+## Upstream merge and revalidation
+
+- The manifest `fork-changes.json` is the only baseline source and the enforced
+  register: `watch`, `globalWatch`, `requires` (closed eight-name gate enum),
+  `auto_merge`, `watch`/`files` globs, and `### FC-xxx` merge notes in
+  `FORK_CHANGES.md` are validated by `scripts/check-nomous-fork-register.mjs`.
+- The merge runbook (fetch/tags, `merge/upstream-v<version>`, conflict map,
+  baseline bump commit, gate, merge to `nomous/main`, tag
+  `nomous-upstream-v<version>`, rollback) and the canonical baseline bump
+  checklist live in `FORK_CHANGES.md`. Run
+  `node scripts/ci/check-baseline-sync.mjs --core-root . --product-root <product>`
+  as part of `register-check`.
+- The DSH revalidation gate has eight groups: `static`, `core-tests`,
+  `typert-artifacts` (hand-authored Typert artifacts), `dsh-plugin`,
+  `dsh-acceptance`, `spec-validate`, `packaged-gate` (unsigned macOS arm64 DMG
+  plus packaged runtime smoke), and `register-check`. Run it with
+  `bash scripts/ci/gate.sh --root . --product-root <nomous-dsh>`.
+- Cadence: every upstream release including a prerelease is a candidate and
+  the newest tag above the baseline is selected by SemVer; security and
+  critical fixes are dispatched first; before a product release the baseline
+  must be the newest upstream tag or a recorded exception. P0 approval is a
+  human `p0-approved` by `@countsaintgermain`.
+- `AUTO_MERGE_ENABLED=false` is the current state and stays false until N-014
+  provides branch protection. Prerelease tags, conflicts, more than 500 files,
+  and workflow/risk-configuration changes never auto-merge.
+
+### CI variables, secrets, and labels
+
+The fork-owned workflows are `upstream-sync.yml`, `merge-gate.yml`, and
+`p0-approval.yml` (upstream-owned workflows are not modified):
+
+- **Variable** `AUTO_MERGE_ENABLED` — unset or `false` until N-014 gives the
+  repository branch protection. The workflows never set it themselves; only
+  an allowed P1–P3 candidate can use it.
+- **Variable** `NOMOUS_REPO` — repository slug of `nomous-dsh` for the product
+  checkout (`<owner>/<repo>`).
+- **Secret** `NOMOUS_REPO_TOKEN` — read token for that private product
+  checkout. It is used only by `actions/checkout`, never echoed into artifacts
+  or logs.
+- **Secrets** for the stage-3 reviewer/resolver are not configured in stage 2;
+  they fail closed (unavailable) when absent. No CI credential is written to
+  `.ci-artifacts/`.
+- **Labels** — `risk:P0`, `risk:P1`, `risk:P2`, `risk:P3`, `p0-approved`,
+  `agent-reviewed`, `agent-concerns`, `agent-unavailable`,
+  `skip-agent-resolve`.
+- **P0 approval** — only `@countsaintgermain` may add `p0-approved`; adding it
+  re-runs the merge gate (the PR `labeled` event) and the risk gate. It skips
+  no test and does not enable auto-merge while `AUTO_MERGE_ENABLED` is false.
+- **GitHub Free** — private repositories here have no branch protection or
+  rulesets (N-014); consequently `AUTO_MERGE_ENABLED=false` and every merge is
+  a manual decision after the gate.
+
 ## Packaging artifact metadata (2026-12-22)
 
 - Output: `apps/desktop/.desktop-build/targets/mac-arm64/unsigned-artifacts/nomous-0.3.0-rc.4-mac-arm64-unsigned.dmg`
