@@ -179,6 +179,32 @@ built with its own package scripts and loaded from an isolated temporary
   provides branch protection. Prerelease tags, conflicts, more than 500 files,
   and workflow/risk-configuration changes never auto-merge.
 
+### CI variables, secrets, and labels
+
+The fork-owned workflows are `upstream-sync.yml`, `merge-gate.yml`, and
+`p0-approval.yml` (upstream-owned workflows are not modified):
+
+- **Variable** `AUTO_MERGE_ENABLED` — unset or `false` until N-014 gives the
+  repository branch protection. The workflows never set it themselves; only
+  an allowed P1–P3 candidate can use it.
+- **Variable** `NOMOUS_REPO` — repository slug of `nomous-dsh` for the product
+  checkout (`<owner>/<repo>`).
+- **Secret** `NOMOUS_REPO_TOKEN` — read token for that private product
+  checkout. It is used only by `actions/checkout`, never echoed into artifacts
+  or logs.
+- **Secrets** for the stage-3 reviewer/resolver are not configured in stage 2;
+  they fail closed (unavailable) when absent. No CI credential is written to
+  `.ci-artifacts/`.
+- **Labels** — `risk:P0`, `risk:P1`, `risk:P2`, `risk:P3`, `p0-approved`,
+  `agent-reviewed`, `agent-concerns`, `agent-unavailable`,
+  `skip-agent-resolve`.
+- **P0 approval** — only `@countsaintgermain` may add `p0-approved`; adding it
+  re-runs the merge gate (the PR `labeled` event) and the risk gate. It skips
+  no test and does not enable auto-merge while `AUTO_MERGE_ENABLED` is false.
+- **GitHub Free** — private repositories here have no branch protection or
+  rulesets (N-014); consequently `AUTO_MERGE_ENABLED=false` and every merge is
+  a manual decision after the gate.
+
 ## Packaging artifact metadata (2026-12-22)
 
 - Output: `apps/desktop/.desktop-build/targets/mac-arm64/unsigned-artifacts/nomous-0.3.0-rc.4-mac-arm64-unsigned.dmg`

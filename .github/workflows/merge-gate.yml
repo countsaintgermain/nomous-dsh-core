@@ -1,0 +1,193 @@
+name: Merge gate
+
+on:
+  pull_request:
+    branches:
+      - nomous/main
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: merge-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  NOMOUS_PRODUCT_ROOT: ${{ github.workspace }}/nomous-dsh
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26.15.1"
+      - uses: pnpm/action-setup@v5.0.0
+      - run: node scripts/ci/gate-runner.mjs static --root . --changed-files /dev/null
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gate-static
+          path: .ci-artifacts
+
+  core-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26.15.1"
+      - uses: pnpm/action-setup@v5.0.0
+      - run: node scripts/ci/gate-runner.mjs core-tests --root . --changed-files /dev/null
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gate-core-tests
+          path: .ci-artifacts
+
+  typert-artifacts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.NOMOUS_REPO }}
+          token: ${{ secrets.NOMOUS_REPO_TOKEN }}
+          path: nomous-dsh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26.15.1"
+      - uses: pnpm/action-setup@v5.0.0
+      - run: npm ci --prefix nomous-dsh/dsh-plugin
+      - run: node scripts/ci/gate-runner.mjs typert-artifacts --root . --changed-files /dev/null
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gate-typert-artifacts
+          path: .ci-artifacts
+
+  dsh-plugin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.NOMOUS_REPO }}
+          token: ${{ secrets.NOMOUS_REPO_TOKEN }}
+          path: nomous-dsh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26.15.1"
+      - uses: pnpm/action-setup@v5.0.0
+      - run: npm ci --prefix nomous-dsh/dsh-plugin
+      - run: node scripts/ci/gate-runner.mjs dsh-plugin --root . --changed-files /dev/null
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gate-dsh-plugin
+          path: .ci-artifacts
+
+  dsh-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.NOMOUS_REPO }}
+          token: ${{ secrets.NOMOUS_REPO_TOKEN }}
+          path: nomous-dsh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26.15.1"
+      - uses: pnpm/action-setup@v5.0.0
+      - run: npm ci --prefix nomous-dsh/plugin
+      - run: npm ci --prefix nomous-dsh/dsh-plugin
+      - run: npm ci --prefix nomous-dsh/acceptance-tests
+      - run: node scripts/ci/gate-runner.mjs dsh-acceptance --root . --changed-files /dev/null
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gate-dsh-acceptance
+          path: |
+            .ci-artifacts
+            nomous-dsh/acceptance-tests/reports
+
+  spec-validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.NOMOUS_REPO }}
+          token: ${{ secrets.NOMOUS_REPO_TOKEN }}
+          path: nomous-dsh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26.15.1"
+      - uses: pnpm/action-setup@v5.0.0
+      - run: npm ci --prefix nomous-dsh/acceptance-tests
+      - run: node scripts/ci/gate-runner.mjs spec-validate --root . --changed-files /dev/null
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gate-spec-validate
+          path: .ci-artifacts
+
+  packaged-gate:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26.15.1"
+      - uses: pnpm/action-setup@v5.0.0
+      - run: node scripts/ci/gate-runner.mjs packaged-gate --root . --changed-files /dev/null
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gate-packaged-gate
+          path: .ci-artifacts
+
+  register-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.NOMOUS_REPO }}
+          token: ${{ secrets.NOMOUS_REPO_TOKEN }}
+          path: nomous-dsh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26.15.1"
+      - run: node scripts/ci/gate-runner.mjs register-check --root . --changed-files /dev/null
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gate-register-check
+          path: .ci-artifacts
+
+  risk-gate:
+    needs: [static, core-tests, typert-artifacts, dsh-plugin, dsh-acceptance, spec-validate, packaged-gate, register-check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Evaluate the risk labels
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          LABELS="$(gh pr view ${{ github.event.pull_request.number }} --json labels --jq '.labels[].name' | paste -sd, -)"
+          RISK="$(printf '%s' "$LABELS" | tr ',' '\n' | sed -n 's/^risk://p' | head -1)"
+          node scripts/ci/risk-gate.mjs --risk "$RISK" --labels "$LABELS"

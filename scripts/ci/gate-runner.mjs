@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { allGroups, groups, requiredGroupsForChangedFiles } from './gate-checks.mjs'
+import { allGroups, groups, missingRequiredGroups, requiredGroupsForChangedFiles } from './gate-checks.mjs'
 import { runChecks } from './gate-lib.mjs'
 
 function parseArgs(argv) {
@@ -79,7 +79,7 @@ async function main() {
   if (changedFiles.length > 0 && Array.isArray(result.checks)) {
     const manifest = JSON.parse(fs.readFileSync(path.join(options.root, 'fork-changes.json'), 'utf8'))
     const required = requiredGroupsForChangedFiles(manifest, changedFiles)
-    const missing = required.filter((group) => !selectedGroups.includes(group))
+    const missing = missingRequiredGroups(manifest, changedFiles, selectedGroups)
     post.requiredGroups = required
     post.missingRequiredGroups = missing
     if (missing.length > 0) {

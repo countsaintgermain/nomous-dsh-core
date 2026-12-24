@@ -152,3 +152,8 @@ export function requiredGroupsForChangedFiles(manifest, changedFiles) {
   }
   return allGroups.filter((group) => required.has(group))
 }
+
+export function missingRequiredGroups(manifest, changedFiles, selectedGroups) {
+  const selected = new Set(selectedGroups)
+  return requiredGroupsForChangedFiles(manifest, changedFiles).filter((group) => !selected.has(group))
+}

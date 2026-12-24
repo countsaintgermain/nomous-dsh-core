@@ -39,6 +39,13 @@ rationale and the merge runbook.
 `packaged-gate`, `register-check`. A P0 entry and any entry that owns workflow
 or risk-configuration paths must use `auto_merge: deny`.
 
+The `typert-artifacts` group rebuilds the hand-authored `dsh-plugin`
+`lib/typert.host.js` and `lib/typert.remote.js`, typechecks them against the
+candidate `@deepseek-ai/dsh-typert-protocol`, and runs the Remote contract test.
+The reviewer must also record the upstream Typert-protocol diff review for the
+candidate in the PR evidence; the generator is workspace-bound and these
+artifacts stay hand-authored.
+
 ## Register
 
 | ID | Change | Risk | Main files | Required gates |
@@ -47,6 +54,7 @@ or risk-configuration paths must use `auto_merge: deny`.
 | FC-002 | Nomous application identity, branding assets, and unsigned macOS packaging configuration | P1 | `apps/desktop/resources/*`, `apps/desktop/scripts/*`, `apps/web/index.html`, `scripts/client-build-environment.ts` | static, core-tests, dsh-acceptance, packaged-gate, register-check |
 | FC-003 | Nomous branding, Polish locale, dark default theme, About, account action, and settings pruning | P2 | `packages/client/locale`, `ui-brand-official`, `ui-theme`, `ui-sidebar`, settings, chat, workspace | static, core-tests, dsh-plugin, dsh-acceptance, spec-validate, register-check |
 | FC-004 | Nomous Supabase authentication gate, DeepSeek update-feed removal, pruning, and desktop bootstrap hardening | P0 | `packages/host/authentication-nomous/*`, `packages/bundle/web-app/*`, `apps/desktop/src/*`, `apps/desktop-host/src/index.ts`, workspace manifests | all eight groups |
+| FC-005 | DSH fork upstream automation, revalidation gate, and workflows | P0 | `.github/workflows/**`, `scripts/ci/**`, register tests, `.gitignore` | all eight groups |
 
 Run the register check from the fork root:
 
@@ -208,3 +216,19 @@ composition, or packaging can re-open a bypass. A bypass is a P0 regression.
 Keep `apps/desktop/tests/nomous-auth-gate.spec.ts` and
 `apps/desktop/tests/web-document.spec.ts` green, run all eight gate groups, and
 get explicit P0 approval before merging.
+
+### FC-005 — DSH fork upstream automation, revalidation gate, and workflows
+
+**Intent:** keep the portable DSH upstream merge pipeline, the eight-group
+revalidation gate, the fork-owned `upstream-sync`/`merge-gate`/`p0-approval`
+workflows, and the register/baseline checks that guard them.
+
+**Why a fork patch:** upstream has no Nomous risk-tiered merge policy, DSH
+acceptance gate, baseline reconciliation, or P0 approval workflow.
+
+**Merge notes:** this entry is P0 and never auto-merges. Any change to
+`.github/workflows/**`, `scripts/ci/**`, the gate enum, the risk classifier, or
+the label/approval code can weaken the safety net: run all eight gate groups,
+keep `AUTO_MERGE_ENABLED=false` until N-014 branch protection exists, and get
+explicit P0 approval. Do not add a path that lets a workflow set the flag
+itself.

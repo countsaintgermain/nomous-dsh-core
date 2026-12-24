@@ -1,0 +1,123 @@
+name: Upstream sync
+
+on:
+  schedule:
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Specific upstream tag (optional)"
+        required: false
+        type: string
+      dry_run:
+        description: "Do not push or open a pull request"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REQUESTED_TAG: ${{ inputs.tag }}
+      DRY_RUN: ${{ inputs.dry_run }}
+      AUTO_MERGE_ENABLED: ${{ vars.AUTO_MERGE_ENABLED }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: nomous/main
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26.15.1"
+
+      - uses: pnpm/action-setup@v5.0.0
+
+      - name: Fetch upstream tags
+        run: |
+          git remote add upstream https://github.com/deepseek-ai/deepseek-harness.git
+          git fetch upstream --tags
+
+      - name: Detect the newest upstream tag
+        id: detect
+        run: |
+          mkdir -p .ci-artifacts
+          ARGS=()
+          if [ -n "${REQUESTED_TAG:-}" ]; then ARGS+=(--tag "$REQUESTED_TAG"); fi
+          node scripts/ci/detect-tag.mjs --root . "${ARGS[@]}" > .ci-artifacts/detection.json
+          cat .ci-artifacts/detection.json
+          TAG="$(jq -r '.tag // empty' .ci-artifacts/detection.json)"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Stop without a newer tag
+        if: steps.detect.outputs.tag == ''
+        run: echo "No newer DSH tag; nothing to do."
+
+      - name: Prepare the merge candidate
+        if: steps.detect.outputs.tag != ''
+        id: prepare
+        run: |
+          node scripts/ci/prepare-merge.mjs --root . --tag "${{ steps.detect.outputs.tag }}" > .ci-artifacts/merge.json
+          cat .ci-artifacts/merge.json
+          echo "clean=$(jq -r '.clean' .ci-artifacts/merge.json)" >> "$GITHUB_OUTPUT"
+          echo "branch=$(jq -r '.branch' .ci-artifacts/merge.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Classify the risk
+        if: steps.detect.outputs.tag != ''
+        run: |
+          node scripts/ci/classify-cli.mjs --root . --base nomous/main --tag "${{ steps.detect.outputs.tag }}" > .ci-artifacts/risk.json
+          cat .ci-artifacts/risk.json
+
+      - name: Open a conflict issue
+        if: steps.detect.outputs.tag != '' && steps.prepare.outputs.clean == 'false' && env.DRY_RUN != 'true'
+        run: |
+          gh issue create \
+            --title "Upstream ${{ steps.detect.outputs.tag }} merge conflicts" \
+            --body-file .ci-artifacts/merge.json \
+            --label "risk:P0"
+
+      - name: Open the pull request
+        if: steps.detect.outputs.tag != '' && steps.prepare.outputs.clean == 'true' && env.DRY_RUN != 'true'
+        run: |
+          RISK="$(jq -r '.risk' .ci-artifacts/risk.json)"
+          BRANCH="${{ steps.prepare.outputs.branch }}"
+          git push origin "$BRANCH"
+          printf 'Upstream %s\n\nRisk: %s\n\nThe baseline bump commit (chore(fork): align <version> docs, gates, and register) is required on this branch before the revalidation gate can pass.\n' \
+            "${{ steps.detect.outputs.tag }}" "$RISK" > .ci-artifacts/pr-body.md
+          gh pr create \
+            --base nomous/main \
+            --head "$BRANCH" \
+            --title "Upstream ${{ steps.detect.outputs.tag }}" \
+            --body-file .ci-artifacts/pr-body.md
+          gh pr edit "$BRANCH" --add-label "risk:$RISK"
+          if [ "$RISK" != "P0" ] && [ "${AUTO_MERGE_ENABLED:-false}" = "true" ]; then
+            gh pr merge "$BRANCH" --auto --merge
+          fi
+
+      - name: Dry-run summary
+        if: env.DRY_RUN == 'true'
+        run: |
+          echo "Dry run only: no branch, pull request, or label was created."
+          cat .ci-artifacts/detection.json .ci-artifacts/merge.json .ci-artifacts/risk.json
+
+      - name: Upload the merge evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: upstream-sync
+          path: |
+            .ci-artifacts/detection.json
+            .ci-artifacts/merge.json
+            .ci-artifacts/risk.json

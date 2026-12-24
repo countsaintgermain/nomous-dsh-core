@@ -38,8 +38,7 @@
         "NOMOUS.md",
         "FORK_CHANGES.md",
         "fork-changes.json",
-        "scripts/check-nomous-fork-register.mjs",
-        "scripts/ci/**"
+        "scripts/check-nomous-fork-register.mjs"
       ]
     },
     {
@@ -171,6 +170,32 @@
         "tsconfig.host.json",
         "apps/desktop/tests/web-document.spec.ts",
         "apps/desktop/tests/nomous-auth-gate.spec.ts"
+      ]
+    },
+    {
+      "id": "FC-005",
+      "title": "DSH fork upstream automation, revalidation gate, and workflows",
+      "risk": "P0",
+      "watch": [],
+      "owners": [
+        "@countsaintgermain"
+      ],
+      "requires": [
+        "static",
+        "core-tests",
+        "typert-artifacts",
+        "dsh-plugin",
+        "dsh-acceptance",
+        "spec-validate",
+        "packaged-gate",
+        "register-check"
+      ],
+      "auto_merge": "deny",
+      "files": [
+        ".github/workflows/**",
+        "scripts/ci/**",
+        "scripts/check-nomous-fork-register.test.mjs",
+        ".gitignore"
       ]
     }
   ]
