@@ -4,7 +4,7 @@
  * `deps`, prefetch hints, source-map line shifts, entry-import rejection, and `provides`
  * build validation.
  */
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { realpathSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync  } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { build } from 'tsdown'
@@ -47,7 +47,7 @@ let artifacts = new Map<string, string>()
 let entryMappings: string | undefined
 
 beforeAll(async () => {
-  root = mkdtempSync(join(tmpdir(), 'dsh-client-chunk-deps-'))
+  root = realpathSync(mkdtempSync(join(tmpdir(), 'dsh-client-chunk-deps-')))
   const built = await buildChunkDepsFixture(root)
   artifacts = built.artifacts
   entryMappings = built.entryMappings
@@ -116,7 +116,7 @@ describe('package entry requests', () => {
     ['statically', 'import { value } from "./index.js"\nexport const late = value\n'],
     ['dynamically', 'export const late = () => import("./index.js")\n'],
   ])('rejects a chunk that imports the package entry %s', async (_form, late) => {
-    const entryRoot = mkdtempSync(join(tmpdir(), 'dsh-client-entry-import-'))
+    const entryRoot = realpathSync(mkdtempSync(join(tmpdir(), 'dsh-client-entry-import-')))
     try {
       const sourceDir = join(entryRoot, 'lib/types/client')
       mkdirSync(sourceDir, { recursive: true })
@@ -142,7 +142,7 @@ describe('provided module build', () => {
   let written = new Map<string, Map<string, string>>()
 
   beforeAll(async () => {
-    fixtures = mkdtempSync(join(tmpdir(), 'dsh-client-provides-'))
+    fixtures = realpathSync(mkdtempSync(join(tmpdir(), 'dsh-client-provides-')))
     written = await buildProvidedFixture(fixtures)
   })
 
@@ -201,7 +201,7 @@ describe('provided module build', () => {
 describe('provides option', () => {
   /** Config of a fixture package with the option; nothing is built. */
   function configure(client: Record<string, unknown> | undefined, provides: Readonly<Record<string, string>>): () => Fixture {
-    const directory = mkdtempSync(join(tmpdir(), 'dsh-client-provides-option-'))
+    const directory = realpathSync(mkdtempSync(join(tmpdir(), 'dsh-client-provides-option-')))
     onTestFinished(() => { rmSync(directory, { recursive: true, force: true }) })
     return () => fixturePackage(directory, { name: PROVIDER, ...(client === undefined ? {} : { dsh: { client } }) }, 'export {}', { provides })
   }
@@ -253,7 +253,7 @@ describe('provides option', () => {
   })
 
   it('fails the build when the map names a source file the package does not have', () => {
-    const directory = mkdtempSync(join(tmpdir(), 'dsh-client-provides-missing-'))
+    const directory = realpathSync(mkdtempSync(join(tmpdir(), 'dsh-client-provides-missing-')))
     onTestFinished(() => { rmSync(directory, { recursive: true, force: true }) })
     mkdirSync(join(directory, 'lib/types/client'), { recursive: true })
     writeFileSync(join(directory, 'package.json'), JSON.stringify({

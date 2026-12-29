@@ -5,7 +5,7 @@
  * aggregate never imports Host build modules.
  */
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { realpathSync, mkdtempSync, rmSync  } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { runInNewContext } from 'node:vm'
@@ -59,7 +59,7 @@ let root: string
 let artifacts = new Map<string, string>()
 
 beforeAll(() => {
-  root = mkdtempSync(join(tmpdir(), 'dsh-client-chunk-deps-runtime-'))
+  root = realpathSync(mkdtempSync(join(tmpdir(), 'dsh-client-chunk-deps-runtime-')))
   buildFixture('chunk-deps', root)
   artifacts = readLibFiles(root)
 }, 30_000)
@@ -195,7 +195,7 @@ describe('provided module runtime', () => {
   const written = new Map<string, Map<string, string>>()
 
   beforeAll(() => {
-    fixtures = mkdtempSync(join(tmpdir(), 'dsh-client-provides-runtime-'))
+    fixtures = realpathSync(mkdtempSync(join(tmpdir(), 'dsh-client-provides-runtime-')))
     buildFixture('provides', fixtures)
     written.set(PROVIDER, readLibFiles(join(fixtures, 'provider')))
     written.set(CONSUMER, readLibFiles(join(fixtures, 'consumer')))
