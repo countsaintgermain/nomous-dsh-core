@@ -3,7 +3,7 @@
 ## Pinned upstream
 
 - Upstream: `https://github.com/deepseek-ai/deepseek-harness.git`
-- Baseline: `dsh-v0.3.0-rc.4` (`22a53e17f6b4c38096bfa655da76c46f2f9887b3`), the latest published DSH release on the `latest` channel
+- Baseline: `dsh-v0.4.0-rc.1` (`a27af8b2726eccfcbdbffc1c79b5100248bb81bc`)
 - Working branch: `nomous/main`
 - Upstream tags: merge-only (`upstream` remote)
 

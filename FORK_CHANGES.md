@@ -4,8 +4,8 @@ This fork carries only Nomous shell patches on top of DeepSeek Harness. The
 machine-readable manifest is `fork-changes.json`; this file is the human
 rationale and the merge runbook.
 
-**Baseline:** `dsh-v0.3.0-rc.4`
-(`22a53e17f6b4c38096bfa655da76c46f2f9887b3`).
+**Baseline:** `dsh-v0.4.0-rc.1`
+(`a27af8b2726eccfcbdbffc1c79b5100248bb81bc`).
 
 ## Rules
 
