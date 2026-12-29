@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { allGroups, groups, missingRequiredGroups, requiredGroupsForChangedFiles } from './gate-checks.mjs'
-import { runChecks } from './gate-lib.mjs'
+import { runChecks, runCommand } from './gate-lib.mjs'
 
 const manifest = {
   entries: [
@@ -83,4 +83,36 @@ test('a failed check is not made green by the rest of the checks', async () => {
     retries: 0,
   })
   assert.equal(result.status, 'fail')
+})
+
+test('gate commands default the Vitest timeout budget to 90 seconds', async () => {
+  const original = process.env.DSH_COVERAGE_TEST_TIMEOUT_MS
+  delete process.env.DSH_COVERAGE_TEST_TIMEOUT_MS
+  try {
+    const result = await runCommand({
+      name: 'default-timeout',
+      command: process.execPath,
+      args: ['-e', 'process.stdout.write(process.env.DSH_COVERAGE_TEST_TIMEOUT_MS ?? "")'],
+      cwd: process.cwd(),
+      stream: false,
+    })
+    assert.equal(result.status, 'pass')
+    assert.equal(result.stdout, '90000')
+  } finally {
+    if (original === undefined) delete process.env.DSH_COVERAGE_TEST_TIMEOUT_MS
+    else process.env.DSH_COVERAGE_TEST_TIMEOUT_MS = original
+  }
+})
+
+test('an explicit gate timeout budget overrides the default', async () => {
+  const result = await runCommand({
+    name: 'explicit-timeout',
+    command: process.execPath,
+    args: ['-e', 'process.stdout.write(process.env.DSH_COVERAGE_TEST_TIMEOUT_MS ?? "")'],
+    cwd: process.cwd(),
+    env: { DSH_COVERAGE_TEST_TIMEOUT_MS: '120000' },
+    stream: false,
+  })
+  assert.equal(result.status, 'pass')
+  assert.equal(result.stdout, '120000')
 })

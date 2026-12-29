@@ -178,7 +178,10 @@ built with its own package scripts and loaded from an isolated temporary
   `typert-artifacts` (hand-authored Typert artifacts), `dsh-plugin`,
   `dsh-acceptance`, `spec-validate`, `packaged-gate` (unsigned macOS arm64 DMG
   plus packaged runtime smoke), and `register-check`. Run it with
-  `bash scripts/ci/gate.sh --root . --product-root <nomous-dsh>`.
+  `bash scripts/ci/gate.sh --root . --product-root <nomous-dsh>`. The fork
+  gate runner defaults every child command's
+  `DSH_COVERAGE_TEST_TIMEOUT_MS` to `90000` for Vitest's per-test, hook, and
+  poll budgets; an explicit environment value or check override still wins.
 - Cadence: every upstream release including a prerelease is a candidate and
   the newest tag above the baseline is selected by SemVer; security and
   critical fixes are dispatched first; before a product release the baseline

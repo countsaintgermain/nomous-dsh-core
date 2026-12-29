@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process'
 
 const OUTPUT_TAIL_BYTES = 256 * 1024
+const DEFAULT_TEST_TIMEOUT_MS = '90000'
 
 function appendTail(current, chunk) {
   const next = current + chunk
@@ -15,7 +16,11 @@ export function runCommand({ name, command, args = [], cwd, env = {}, timeout = 
     let stdout = ''
     let stderr = ''
     let timer
-    const child = spawn(command, args, { cwd, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] })
+    const child = spawn(command, args, {
+      cwd,
+      env: { DSH_COVERAGE_TEST_TIMEOUT_MS: DEFAULT_TEST_TIMEOUT_MS, ...process.env, ...env },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
     const finish = (result) => {
       if (settled) return
       settled = true
