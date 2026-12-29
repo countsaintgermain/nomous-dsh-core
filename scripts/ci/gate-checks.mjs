@@ -63,7 +63,7 @@ export function dshPluginChecks({ root, productRoot }) {
   return [
     check('dsh-plugin-test', 'npm', ['--prefix', dshPlugin, 'test'], root),
     check('dsh-plugin-typecheck', 'npm', ['--prefix', dshPlugin, 'run', 'typecheck'], root),
-    check('dsh-plugin-smoke', 'npm', ['--prefix', dshPlugin, 'run', 'smoke'], root),
+    check('dsh-plugin-smoke', 'npm', ['--prefix', dshPlugin, 'run', 'smoke'], root, { NOMOUS_DSH_DIR: root }),
   ]
 }
 
