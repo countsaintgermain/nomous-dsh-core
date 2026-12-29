@@ -568,6 +568,7 @@ async function main(): Promise<void> {
     })
   })
   let navigation: { window: BrowserWindow; url: string; promise: Promise<void> } | undefined
+  let reloadAppAfterHostReadiness = false
   const navigateMain = (url: string): Promise<void> => {
     const window = mainWindow
     if (quitting || window === undefined || window.isDestroyed()) return Promise.resolve()
@@ -857,6 +858,9 @@ async function main(): Promise<void> {
         return serveWebDocument(request, join(resources.dsh, 'node_modules', '@deepseek-ai', 'dsh-web-frontend', 'dist'))
       }
       if (backend.host === undefined || hostUrl === undefined) {
+        // The auth-gated app document could not be served yet. Let the workspace
+        // launch replace this response once the Host is ready.
+        reloadAppAfterHostReadiness = true
         return Promise.resolve(new Response(null, { status: 503 }))
       }
       const targetHost = hostUrl
@@ -1564,6 +1568,10 @@ async function main(): Promise<void> {
   }
   const enterWorkspace = async ({ activate = true }: { activate?: boolean } = {}): Promise<void> => {
     if (quitting) return
+    if (reloadAppAfterHostReadiness) {
+      reloadAppAfterHostReadiness = false
+      navigation = undefined
+    }
     const window = mainWindow ?? createMainWindow()
     await navigateMain(applicationUrl)
     if (isQuitting() || recovery.active || window.isDestroyed()) return

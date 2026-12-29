@@ -572,6 +572,23 @@ describe('desktop main startup', () => {
     expect(harness.app.setPath.mock.invocationCallOrder[0]!).toBeLessThan(userDataReads[0]!.order)
   })
 
+  it('reloads the pre-Host unavailable app document once the Host is ready', async () => {
+    await import('../src/main.ts')
+    await harness.preparing.promise
+    const window = harness.windows[0]!
+    expect(window.urls).toEqual(['dsh-app://app/'])
+    const handler = harness.protocolHandle.mock.calls[0]![1]
+    const unavailable = await handler(new Request('dsh-app://app/'))
+    expect(unavailable.status).toBe(503)
+
+    harness.prepared.resolve()
+    await harness.hostStarted.promise
+    harness.hosts[0]!.ready.resolve()
+    await vi.waitFor(() => {
+      expect(window.urls).toEqual(['dsh-app://app/', 'dsh-app://app/'])
+    })
+  })
+
   it.each([true, false])('selects the package manager before Host startup (packaged=%s)', async (packaged) => {
     harness.app.isPackaged = packaged
     await readyForUpdate()
