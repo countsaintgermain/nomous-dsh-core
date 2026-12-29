@@ -203,19 +203,29 @@ spec-validate.
 
 **Intent:** keep the server-side Supabase session boundary (host plugin,
 `/auth/*` routes, `0600` session store, `nomous_session` cookie), the desktop
-sign-in gate, and the DeepSeek account/telemetry/update removal.
+sign-in gate, DeepSeek account/telemetry/update removal, and the dedicated
+Nomous desktop data home (default `$HOME/.dsh-nomous`, Electron `userData` at
+`<DSH_HOME>/desktop-user-data`) that isolates the app from DSH state and its
+single-instance lock.
 
 **Why a fork patch:** upstream has no Supabase auth boundary and keeps the
 private desktop credential, DeepSeek account, telemetry, and update feed that
-the product removes.
+the product removes. Upstream also defaults desktop data to the shared
+`~/.dsh` home and the `@deepseek-ai/dsh-desktop` Electron user-data directory;
+Nomous must not read, migrate, or lock against an installed DSH app.
 
 **Merge notes:** this is the highest-risk patch. Upstream changes to the auth
 provider contract, `ConnectionAuthentication`, the desktop bootstrap
 credential, `/auth/*` route admission, cookie handling, bundled web-app
 composition, or packaging can re-open a bypass. A bypass is a P0 regression.
 Keep `apps/desktop/tests/nomous-auth-gate.spec.ts` and
-`apps/desktop/tests/web-document.spec.ts` green, run all eight gate groups, and
-get explicit P0 approval before merging.
+`apps/desktop/tests/web-document.spec.ts` green. The home-isolation guard
+(`apps/desktop/src/nomous-home.ts`, `paths.ts`, and `main.ts` startup order)
+must keep the packaged default at `~/.dsh-nomous`, keep explicit `DSH_HOME`
+authoritative, and leave development `--user-data-dir` alone; do not restore
+the upstream shared roots. Keep `apps/desktop/tests/nomous-home.spec.ts`,
+`main-startup.spec.ts`, and the focused acceptance scenarios green, run all
+eight gate groups, and get explicit P0 approval before merging.
 
 ### FC-005 — DSH fork upstream automation, revalidation gate, and workflows
 

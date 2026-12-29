@@ -64,6 +64,15 @@ selection remains deployment- or profile-configured.
   `nomous_session` cookie for shell/API/WebSocket access. The parent IPC secret
   is used only for process ownership. Bypass removal is guarded by
   `apps/desktop/tests/nomous-auth-gate.spec.ts`.
+- **Desktop data home isolation:** packaged Nomous resolves its DSH home to
+  `$HOME/.dsh-nomous` (`%USERPROFILE%\.dsh-nomous` on Windows) when `DSH_HOME`
+  is unset or blank, while a non-blank `DSH_HOME` remains the authoritative
+  override. Electron `userData` (cookies, cache, Local Storage, desktop settings,
+  and the single-instance lock) is `<DSH_HOME>/desktop-user-data`, never the DSH
+  shared `@deepseek-ai/dsh-desktop` directory; an explicit development
+  `--user-data-dir` is preserved. Nomous does not read, copy, migrate, symlink,
+  mutate, or delete `~/.dsh` or the old shared Electron data; no automatic
+  migration occurs. See `apps/desktop/README.md`.
 - **Model/provider configuration:** no model names or parameters are changed in
   this fork. Providers remain deployment/profile-configured through DSH profile
   patches and the existing `llm-*` settings/credential surfaces; configure the

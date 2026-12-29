@@ -201,10 +201,14 @@ const harness = await vi.hoisted(async () => {
     getAppPath: (): string => 'desktop-test-app',
     setAppLogsPath: vi.fn(),
     getPath: vi.fn<(name: string) => string>(),
+    setPath: vi.fn<(name: string, path: string) => void>(),
     setAboutPanelOptions: vi.fn<(options: Electron.AboutPanelOptionsOptions) => void>(),
     requestSingleInstanceLock: () => true,
     setAsDefaultProtocolClient: vi.fn(),
-    commandLine: { getSwitchValue: vi.fn((_name: string) => '') },
+    commandLine: {
+      getSwitchValue: vi.fn((_name: string) => ''),
+      hasSwitch: vi.fn((_name: string) => false),
+    },
     exit: vi.fn(),
     relaunch: vi.fn(),
     focus: vi.fn(),
@@ -506,6 +510,7 @@ beforeEach(() => {
   harness.reset()
   const userData = mkdtempSync(join(tmpdir(), 'dsh-main-user-data-'))
   onTestFinished(() => { rmSync(userData, { recursive: true, force: true }) })
+  vi.stubEnv('DSH_HOME', join(userData, 'test-dsh-home'))
   harness.app.getPath.mockImplementation(name => name === 'userData' ? userData : join(userData, `desktop-test-${name}`))
   vi.mocked(writeCrashReport).mockResolvedValue(join(harness.app.getPath('logs'), 'crash-test.log'))
   harness.dialog.showMessageBox.mockImplementation((options: { title?: string }) => {
@@ -552,6 +557,19 @@ describe('desktop main startup', () => {
       node: process.execPath,
       runtime: join('desktop-test-app', 'dsh'),
     })
+  })
+
+  it('installs the dedicated Nomous user data from DSH_HOME before reading startup preferences', async () => {
+    await readyForUpdate()
+
+    const dshHome = process.env.DSH_HOME!
+    expect(dshHome).toContain('test-dsh-home')
+    expect(harness.app.setPath).toHaveBeenCalledWith('userData', join(dshHome, 'desktop-user-data'))
+    const userDataReads = harness.app.getPath.mock.calls
+      .map((call, index) => ({ name: call[0], order: harness.app.getPath.mock.invocationCallOrder[index]! }))
+      .filter(call => call.name === 'userData')
+    expect(userDataReads.length).toBeGreaterThan(0)
+    expect(harness.app.setPath.mock.invocationCallOrder[0]!).toBeLessThan(userDataReads[0]!.order)
   })
 
   it.each([true, false])('selects the package manager before Host startup (packaged=%s)', async (packaged) => {

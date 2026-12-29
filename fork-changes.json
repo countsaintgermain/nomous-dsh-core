@@ -139,7 +139,9 @@
         "apps/desktop/src/main.ts",
         "apps/desktop/src/web-document.ts",
         "apps/desktop/src/update-coordinator.ts",
-        "apps/desktop-host/src/index.ts"
+        "apps/desktop-host/src/index.ts",
+        "apps/desktop/src/nomous-home.ts",
+        "apps/desktop/src/paths.ts"
       ],
       "owners": [
         "@countsaintgermain"
@@ -175,7 +177,11 @@
         "apps/desktop/tests/web-document.spec.ts",
         "apps/desktop/tests/nomous-auth-gate.spec.ts",
         "packages/bundle/web-app/tests/**",
-        "packages/host/README.md"
+        "packages/host/README.md",
+        "apps/desktop/src/nomous-home.ts",
+        "apps/desktop/src/paths.ts",
+        "apps/desktop/README.md",
+        "apps/desktop/README.zh.md"
       ]
     },
     {
