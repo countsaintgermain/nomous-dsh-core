@@ -5,7 +5,7 @@
   "references": [
     { "path": "../../../vendor/cordis" },
     { "path": "../../client/connection/tsconfig.host.json" },
-    { "path": "../webserver" },
+    { "path": "../webserver/tsconfig.host.json" },
     { "path": "../../typert/protocol" }
   ]
 }
