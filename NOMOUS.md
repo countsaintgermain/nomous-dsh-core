@@ -3,7 +3,7 @@
 ## Pinned upstream
 
 - Upstream: `https://github.com/deepseek-ai/deepseek-harness.git`
-- Baseline: `dsh-v0.4.0-rc.1` (`a27af8b2726eccfcbdbffc1c79b5100248bb81bc`)
+- Baseline: `dsh-v0.4.0-rc.2` (`29eacede0b60be1d4943f53ab40854d55a207ffd`)
 - Working branch: `nomous/main`
 - Upstream tags: merge-only (`upstream` remote)
 
@@ -141,10 +141,10 @@ built with its own package scripts and loaded from an isolated temporary
 
 - To roll back the product shell patch, revert the registered files in
   `fork-changes.json` to the pinned upstream commit
-  `a27af8b2726eccfcbdbffc1c79b5100248bb81bc` (or reset the fork branch to
-  `dsh-v0.4.0-rc.1`), then rebuild with `pnpm install && pnpm run build`.
+  `29eacede0b60be1d4943f53ab40854d55a207ffd` (or reset the fork branch to
+  `dsh-v0.4.0-rc.2`), then rebuild with `pnpm install && pnpm run build`.
 - To roll back product deployment, do not distribute
-  `nomous-0.4.0-rc.1-mac-arm64-unsigned.dmg` and remove the external
+  `nomous-0.4.0-rc.2-mac-arm64-unsigned.dmg` and remove the external
   `dsh-plugin/` bundle from the DSH profile. No `nomous-opencode`, backend,
   SQLite, case data, AI model configuration, or `~/.dsh` user profile data is
   migrated or modified by this port, so rollback requires no data migration.
@@ -214,10 +214,10 @@ The fork-owned workflows are `upstream-sync.yml`, `merge-gate.yml`, and
   rulesets (N-014); consequently `AUTO_MERGE_ENABLED=false` and every merge is
   a manual decision after the gate.
 
-## Packaging artifact metadata (2026-12-29)
+## Packaging artifact metadata (dsh-v0.4.0-rc.2)
 
-- Output: `apps/desktop/.desktop-build/targets/mac-arm64/unsigned-artifacts/nomous-0.4.0-rc.1-mac-arm64-unsigned.dmg`
-- Size: 274 MB (287,046,904 bytes)
-- SHA-256: `aee9183c7e9ecf10fb366a46b7c4d977e96f9b6f4f1de131e723e5958a7a7c14`
+- Output: `apps/desktop/.desktop-build/targets/mac-arm64/unsigned-artifacts/nomous-0.4.0-rc.2-mac-arm64-unsigned.dmg`
+- Size: pending rc.2 gate rebuild
+- SHA-256: pending rc.2 gate rebuild
 - Signing/notarization: none (ad-hoc unsigned DMG); update feed: disabled.
-- Packaged runtime smoke: PASS (sign-in gate, provider RPC path, bundled plugin/Office paths).
+- Packaged runtime smoke: pending rc.2 gate rebuild.
