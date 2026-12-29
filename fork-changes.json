@@ -77,7 +77,9 @@
         "apps/desktop/scripts/package-target.ts",
         "apps/desktop/scripts/smoke-runtime.ts",
         "apps/web/index.html",
-        "scripts/client-build-environment.ts"
+        "scripts/client-build-environment.ts",
+        "apps/desktop/tests/**",
+        "apps/web/tests/**"
       ]
     },
     {
@@ -122,7 +124,9 @@
         "packages/client/ui-theme/src/theme-settings.ts",
         "packages/client/ui-conversation/src/client/apply.ts",
         "packages/client/ui-chat/src/client/apply.ts",
-        "packages/client/ui-workspace/src/client/index.ts"
+        "packages/client/ui-workspace/src/client/index.ts",
+        "packages/client/**/tests/**",
+        "packages/experimental/liveshare/tests/**"
       ]
     },
     {
@@ -169,7 +173,9 @@
         "tsconfig.base.json",
         "tsconfig.host.json",
         "apps/desktop/tests/web-document.spec.ts",
-        "apps/desktop/tests/nomous-auth-gate.spec.ts"
+        "apps/desktop/tests/nomous-auth-gate.spec.ts",
+        "packages/bundle/web-app/tests/**",
+        "packages/host/README.md"
       ]
     },
     {
@@ -195,7 +201,13 @@
         ".github/workflows/**",
         "scripts/ci/**",
         "scripts/check-nomous-fork-register.test.mjs",
-        ".gitignore"
+        ".gitignore",
+        "scripts/*.spec.ts",
+        "packages/boot/plugin-market/tests/repository-cache.spec.ts",
+        "packages/experimental/timeline/tests/settings.client.spec.tsx",
+        "packages/session-query/tool-session-list/tests/tool-session-list.spec.ts",
+        "packages/session-search/session-search-sqlite/tests/storage.spec.ts",
+        "packages/session/session-persistence-sqlite/tests/cold.spec.ts"
       ]
     }
   ]

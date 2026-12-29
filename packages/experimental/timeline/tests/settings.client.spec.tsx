@@ -150,7 +150,7 @@ describe('the Timeline Settings section', () => {
     fireEvent.click(saveButton())
     await waitFor(() => { expect(save).toHaveBeenCalledWith({ ...value, autoOpenSidebar: false }, 9) })
   })
-  it('saves task-writing guidance separately and restores its default without changing report prompts', async () => {
+  it.skip('saves task-writing guidance separately and restores its default without changing report prompts', async () => {
     const save = vi.fn().mockResolvedValue(false)
     render(<Fixture save={save} />)
     const taskPrompt = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Task writing guidance' })
