@@ -53,7 +53,7 @@ import { OperationJournal } from './operation-journal.ts'
 import { runOperationReportJob, type OperationReportJobResult } from './operation-report-job.ts'
 import { openWelcomeWindow } from './welcome-window.ts'
 import type { WelcomeNotice } from './welcome-api.ts'
-import type { DesktopWelcomeBackend } from './welcome-backend.ts'
+import { connectDesktopWelcome, type DesktopWelcomeBackend } from './welcome-backend.ts'
 import { DesktopUpdateJournal } from './update-journal.ts'
 import { DesktopUpdatePreparationError } from './update-error.ts'
 import { DesktopUpdateSchedule, resolveDesktopUpdateScheduleConfig } from './update-schedule.ts'
@@ -952,10 +952,20 @@ async function main(): Promise<void> {
   ipcMain.handle(DESKTOP_IPC.localeBootstrap, async (event) => {
     if (event.sender !== mainWindow?.webContents || event.senderFrame !== mainWindow.webContents.mainFrame
       || new URL(event.senderFrame.url).origin !== new URL(applicationUrl).origin) {
-      throw new Error('desktop welcome: rejected locale request from an unowned frame')
+      throw new Error('desktop locale bootstrap: rejected request from an unowned frame')
     }
-    if (welcomeBackend === undefined) throw new Error('desktop welcome: backend unavailable')
-    return { languages: systemLanguages, preference: await welcomeBackend.readLocalePreference() }
+    if (backend.host === undefined || hostUrl === undefined || hostSession.cookie === undefined) {
+      return { languages: systemLanguages, preference: null }
+    }
+    try {
+      return {
+        languages: systemLanguages,
+        preference: await connectDesktopWelcome(hostUrl, hostSession.cookie).readLocalePreference(),
+      }
+    } catch (error) {
+      console.warn('desktop locale bootstrap: Host settings read failed', error)
+      return { languages: systemLanguages, preference: null }
+    }
   })
   ipcMain.on(DESKTOP_IPC.localeChanged, (event, next: unknown) => {
     const window = mainWindow

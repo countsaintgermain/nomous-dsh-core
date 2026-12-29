@@ -589,6 +589,16 @@ describe('desktop main startup', () => {
     })
   })
 
+  it('answers locale bootstrap after the removed welcome backend', async () => {
+    await readyForUpdate()
+    await invoke(DESKTOP_IPC.boot)
+
+    await expect(invoke(DESKTOP_IPC.localeBootstrap, 'app')).resolves.toEqual({
+      languages: ['en-US'],
+      preference: null,
+    })
+  })
+
   it.each([true, false])('selects the package manager before Host startup (packaged=%s)', async (packaged) => {
     harness.app.isPackaged = packaged
     await readyForUpdate()
