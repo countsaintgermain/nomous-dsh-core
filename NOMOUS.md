@@ -132,10 +132,10 @@ built with its own package scripts and loaded from an isolated temporary
 
 - To roll back the product shell patch, revert the registered files in
   `fork-changes.json` to the pinned upstream commit
-  `22a53e17f6b4c38096bfa655da76c46f2f9887b3` (or reset the fork branch to
-  `dsh-v0.3.0-rc.4`), then rebuild with `pnpm install && pnpm run build`.
+  `a27af8b2726eccfcbdbffc1c79b5100248bb81bc` (or reset the fork branch to
+  `dsh-v0.4.0-rc.1`), then rebuild with `pnpm install && pnpm run build`.
 - To roll back product deployment, do not distribute
-  `nomous-0.3.0-rc.4-mac-arm64-unsigned.dmg` and remove the external
+  `nomous-0.4.0-rc.1-mac-arm64-unsigned.dmg` and remove the external
   `dsh-plugin/` bundle from the DSH profile. No `nomous-opencode`, backend,
   SQLite, case data, AI model configuration, or `~/.dsh` user profile data is
   migrated or modified by this port, so rollback requires no data migration.
@@ -205,10 +205,10 @@ The fork-owned workflows are `upstream-sync.yml`, `merge-gate.yml`, and
   rulesets (N-014); consequently `AUTO_MERGE_ENABLED=false` and every merge is
   a manual decision after the gate.
 
-## Packaging artifact metadata (2026-12-22)
+## Packaging artifact metadata (2026-12-29)
 
-- Output: `apps/desktop/.desktop-build/targets/mac-arm64/unsigned-artifacts/nomous-0.3.0-rc.4-mac-arm64-unsigned.dmg`
-- Size: 273 MB
-- SHA-256: `2114f0a69d5618bf9bee768223c8e193c44dde00b5a0e4aaa22899422e5a4b42`
+- Output: `apps/desktop/.desktop-build/targets/mac-arm64/unsigned-artifacts/nomous-0.4.0-rc.1-mac-arm64-unsigned.dmg`
+- Size: 274 MB (287,046,212 bytes)
+- SHA-256: `821534c469407a1c5a5143b25e5da2616bc19fdd629969e3b028b47c66c204ad`
 - Signing/notarization: none (ad-hoc unsigned DMG); update feed: disabled.
 - Packaged runtime smoke: PASS (sign-in gate, provider RPC path, bundled plugin/Office paths).
