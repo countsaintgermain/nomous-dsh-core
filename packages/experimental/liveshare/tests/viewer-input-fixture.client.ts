@@ -53,6 +53,24 @@ export function installViewerInputFixture(): ViewerInputFixture {
   return {
     async mount(container, target) {
       page = await mountViewerPage(container, target)
+      // Nomous starts on Polish; these viewer specs pin the browser language
+      // instead. Select that language explicitly once the page's locale service
+      // is available so the English/Chinese fixtures remain meaningful.
+      await waitFor(() => {
+        if (page?.context().get('locale') === undefined) throw new Error('viewer page locale is not ready')
+      }, { timeout: 30_000 })
+      const locale = page.context().get('locale')!
+      const before = locale.getLocale().active
+      const tag = (navigator.languages?.[0] ?? navigator.language ?? '').toLowerCase()
+      const preferred = tag.startsWith('zh') ? 'zh' : tag.startsWith('en') ? 'en' : undefined
+      if (preferred !== undefined && before !== preferred) {
+        await act(async () => { locale.setLocale(preferred) })
+        if (preferred === 'zh' && before === 'pl') {
+          // The composer block was computed on the Polish fallback before the
+          // switch; a focus refresh republishes the share answer and recalculates it.
+          await act(async () => { window.dispatchEvent(new Event('focus')) })
+        }
+      }
     },
     context,
     async send(sessionId, text, sendLabel) {

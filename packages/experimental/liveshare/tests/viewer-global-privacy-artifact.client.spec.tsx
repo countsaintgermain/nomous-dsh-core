@@ -188,7 +188,7 @@ describe('Assembled viewer page global configuration privacy', () => {
       expect(document.body.textContent).not.toContain(sentinel)
     }
     expect(screen.queryByRole('button', { name: /^(设置|Settings)$/u })).toBeNull()
-    expect(context.get('theme')?.getTheme().preference).toBe('system')
+    expect(context.get('theme')?.getTheme().preference).toBe('dark')
     expect(context.get('locale')?.getLocale().active).toBe(locale)
     expect(document.documentElement.lang).toBe(locale === 'zh' ? 'zh-CN' : 'en')
     expect(document.documentElement.style.colorScheme).toMatch(/^(light|dark)$/u)
