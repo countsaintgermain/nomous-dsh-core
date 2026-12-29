@@ -217,7 +217,7 @@ The fork-owned workflows are `upstream-sync.yml`, `merge-gate.yml`, and
 ## Packaging artifact metadata (2026-12-29)
 
 - Output: `apps/desktop/.desktop-build/targets/mac-arm64/unsigned-artifacts/nomous-0.4.0-rc.1-mac-arm64-unsigned.dmg`
-- Size: 274 MB (287,047,096 bytes)
-- SHA-256: `b3ac33546308bea760d8ddf5f6a9f6be6ac4dd28e3734b2f03c0264f661949f1`
+- Size: 274 MB (287,046,904 bytes)
+- SHA-256: `aee9183c7e9ecf10fb366a46b7c4d977e96f9b6f4f1de131e723e5958a7a7c14`
 - Signing/notarization: none (ad-hoc unsigned DMG); update feed: disabled.
 - Packaged runtime smoke: PASS (sign-in gate, provider RPC path, bundled plugin/Office paths).
