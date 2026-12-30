@@ -2,7 +2,7 @@
  * Pins shared client-bundle preset rules: build modes, module-edge purity,
  * source-map chaining, and physical watch dependencies hidden behind virtual CSS Modules.
  */
-import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { realpathSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync  } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -60,7 +60,7 @@ function clientConfigs(dir = REQUESTING_PACKAGE_DIR) {
 
 describe('client bundle build faces', () => {
   it('names both configs and the loader registration after the package directory manifest', () => {
-    const root = mkdtempSync(join(tmpdir(), 'dsh-client-manifest-'))
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'dsh-client-manifest-')))
     onTestFinished(() => { rmSync(root, { recursive: true, force: true }) })
     writeFileSync(join(root, 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh-client-fixture' }))
     const configs = clientBundle(root, ['lib/types/index.js'])({ env: { DSH_BUILD_FACE: 'client' } })
@@ -76,7 +76,7 @@ describe('client bundle build faces', () => {
   })
 
   it('rejects a package directory without a named manifest', () => {
-    const root = mkdtempSync(join(tmpdir(), 'dsh-client-manifest-'))
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'dsh-client-manifest-')))
     onTestFinished(() => { rmSync(root, { recursive: true, force: true }) })
     expect(() => clientBundle(root, ['lib/types/index.js']))
       .toThrow(/cannot read .*package\.json; pass the package directory/)
@@ -163,7 +163,7 @@ describe('statically linked client build modes', () => {
     { label: 'defaults to production', mode: undefined, expectedMode: 'production', frozen: false },
     { label: 'retains explicit development', mode: 'development', expectedMode: 'development', frozen: true },
   ])('$label when compiling conditional branches', async ({ mode, expectedMode, frozen }) => {
-    const root = mkdtempSync(join(tmpdir(), 'dsh-static-client-mode-'))
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'dsh-static-client-mode-')))
     onTestFinished(() => { rmSync(root, { recursive: true, force: true }) })
     const entry = join(root, 'lib/types/client/index.js')
     mkdirSync(dirname(entry), { recursive: true })
@@ -203,7 +203,7 @@ describe('statically linked client build modes', () => {
 
 describe('static Client dependency delivery', () => {
   function fixture(source: string): string {
-    const root = mkdtempSync(join(tmpdir(), 'dsh-static-delivery-'))
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'dsh-static-delivery-')))
     onTestFinished(() => { rmSync(root, { recursive: true, force: true }) })
     mkdirSync(join(root, 'lib/types'), { recursive: true })
     writeFileSync(join(root, 'package.json'), JSON.stringify({ name: REQUESTING_PACKAGE, type: 'module' }))
@@ -331,7 +331,7 @@ describe('static Client dependency delivery', () => {
 })
 
 function dynamicImportFixture(prefix: string): string {
-  const root = mkdtempSync(join(tmpdir(), prefix))
+  const root = realpathSync(mkdtempSync(join(tmpdir(), prefix)))
   onTestFinished(() => { rmSync(root, { recursive: true, force: true }) })
   const entry = join(root, 'lib/types/client/index.js')
   mkdirSync(dirname(entry), { recursive: true })
@@ -468,6 +468,7 @@ describe('client bundle purity gate', () => {
     expect(resolveId('@deepseek-ai/dsh-util-time')).toBeNull()
     expect(resolveId('@deepseek-ai/dsh-util-values')).toBeNull()
     expect(resolveId('@deepseek-ai/dsh-util-code-language')).toBeNull()
+    expect(resolveId('@deepseek-ai/dsh-util-text-secrets')).toBeNull()
     expect(resolveId('@deepseek-ai/dsh-token-meter/client')).toBeNull()
     expect(() => resolveId('@deepseek-ai/dsh-token-meter')).toThrow(/purity/)
     expect(() => resolveId('@deepseek-ai/dsh-token-meter/client/internal')).toThrow(/purity/)
@@ -477,8 +478,9 @@ describe('client bundle purity gate', () => {
     expect(() => resolveId('@deepseek-ai/dsh-host-open-in-app')).toThrow(/purity/)
     expect(resolveId('@deepseek-ai/dsh-plugin-manager/registry')).toBeNull()
     expect(resolveId('@deepseek-ai/dsh-plugin-manager/grammar')).toBeNull()
+    expect(resolveId('@deepseek-ai/dsh-plugin-manager/catalog')).toBeNull()
     expect(() => resolveId('@deepseek-ai/dsh-plugin-manager/grammar/internal')).toThrow(/purity/)
-    expect(resolveId('@deepseek-ai/dsh-api-session-controller/client/directories')).toBeNull()
+    expect(() => resolveId('@deepseek-ai/dsh-api-session-controller/client/directories')).toThrow(/purity/)
     expect(() => resolveId('@deepseek-ai/dsh-api-session-controller/client')).toThrow(/purity/)
     expect(() => resolveId('@deepseek-ai/dsh-plugin-manager')).toThrow(/purity/)
     expect(() => resolveId('@deepseek-ai/dsh-plugin-manager/registry/internal')).toThrow(/purity/)
@@ -577,7 +579,7 @@ describe('client bundle purity gate', () => {
 
   it('leaves the /client subpath of every requested specifier to the module table', () => {
     for (const id of BASELINE_CLIENT_PACKAGES) expect(resolveId(`${id}/client`)).toBeNull()
-    const root = mkdtempSync(join(tmpdir(), 'dsh-client-subpath-request-'))
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'dsh-client-subpath-request-')))
     onTestFinished(() => { rmSync(root, { recursive: true, force: true }) })
     writeFileSync(join(root, 'package.json'), JSON.stringify({
       name: '@deepseek-ai/dsh-client-fixture',
@@ -595,7 +597,7 @@ describe('client bundle purity gate', () => {
   })
 
   it('compiles both spellings of a baseline Client package to module-table requires without inlining it', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'dsh-client-subpath-bundle-'))
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'dsh-client-subpath-bundle-')))
     onTestFinished(() => { rmSync(root, { recursive: true, force: true }) })
     const entry = join(root, 'lib/types/client/index.js')
     mkdirSync(dirname(entry), { recursive: true })
@@ -639,7 +641,7 @@ describe('client bundle experimental input isolation', () => {
   const experimentalDir = packageDir('experimental/client-ui-voice-input')
 
   function fixture() {
-    const root = mkdtempSync(join(tmpdir(), 'dsh-client-inputs-'))
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'dsh-client-inputs-')))
     onTestFinished(() => { rmSync(root, { recursive: true, force: true }) })
     const owner = join(root, 'client')
     const entry = join(owner, 'lib/types/client/index.js')
@@ -845,7 +847,7 @@ describe('client bundle debug artifacts', () => {
   })
 
   it('chains emitted tsc maps when the production Client build consumes lib/types', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'dsh-client-sourcemap-'))
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'dsh-client-sourcemap-')))
     try {
       const entry = join(root, 'lib', 'types', 'client', 'index.js')
       const source = join(root, 'src', 'client', 'index.ts')

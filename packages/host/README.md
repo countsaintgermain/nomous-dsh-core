@@ -28,6 +28,7 @@ The packages play the host roles; each package README owns its contract and conf
 |---|---|---|
 | [`authentication-desktop/`](authentication-desktop/README.md) | Desktop private-channel authentication provider using an in-memory credential never exposed to the renderer | registers on `ctx.connection.authentication` |
 | [`authentication-token/`](authentication-token/README.md) | Default launch-token authentication provider and authority-bound HTTP cookie exchange | registers on `ctx.connection.authentication` |
+| [`authentication-nomous/`](authentication-nomous/README.md) | Nomous Supabase session authentication provider, public `/auth/*` routes, and server-side session store | registers on `ctx.connection.authentication` |
 | [`device-hub/`](device-hub/README.md) | Directory and connection status of authenticated devices | `ctx.deviceHub` |
 | [`webserver/`](webserver/README.md) | Browser HTTP server: named routes, upgrades, index taps, and the fallback seat | `ctx.webServer` |
 | [`frontend-static/`](frontend-static/README.md) | SPA dist server on the webserver fallback seat | consumes `ctx.webServer` |

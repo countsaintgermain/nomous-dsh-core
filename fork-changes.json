@@ -1,9 +1,10 @@
 {
   "baseline": {
-    "tag": "dsh-v0.3.0-rc.4",
-    "commit": "22a53e17f6b4c38096bfa655da76c46f2f9887b3",
+    "tag": "dsh-v0.4.0-rc.2",
+    "commit": "29eacede0b60be1d4943f53ab40854d55a207ffd",
     "upstream": "https://github.com/deepseek-ai/deepseek-harness.git"
   },
+  "localOnly": [],
   "globalWatch": [
     "packages/client/modules/**",
     "packages/client/ui-slots/**",
@@ -30,8 +31,7 @@
         "@countsaintgermain"
       ],
       "requires": [
-        "manual review",
-        "node scripts/check-nomous-fork-register.mjs"
+        "register-check"
       ],
       "auto_merge": "deny",
       "files": [
@@ -55,9 +55,11 @@
         "@countsaintgermain"
       ],
       "requires": [
-        "pnpm run typecheck",
-        "pnpm run build",
-        "pnpm run package:desktop:mac:arm64:unsigned"
+        "static",
+        "core-tests",
+        "dsh-acceptance",
+        "packaged-gate",
+        "register-check"
       ],
       "auto_merge": "deny",
       "files": [
@@ -75,7 +77,9 @@
         "apps/desktop/scripts/package-target.ts",
         "apps/desktop/scripts/smoke-runtime.ts",
         "apps/web/index.html",
-        "scripts/client-build-environment.ts"
+        "scripts/client-build-environment.ts",
+        "apps/desktop/tests/**",
+        "apps/web/tests/**"
       ]
     },
     {
@@ -94,9 +98,12 @@
         "@countsaintgermain"
       ],
       "requires": [
-        "pnpm run build",
-        "client bundle tests",
-        "DSH acceptance shell scenarios"
+        "static",
+        "core-tests",
+        "dsh-plugin",
+        "dsh-acceptance",
+        "spec-validate",
+        "register-check"
       ],
       "auto_merge": "deny",
       "files": [
@@ -117,7 +124,9 @@
         "packages/client/ui-theme/src/theme-settings.ts",
         "packages/client/ui-conversation/src/client/apply.ts",
         "packages/client/ui-chat/src/client/apply.ts",
-        "packages/client/ui-workspace/src/client/index.ts"
+        "packages/client/ui-workspace/src/client/index.ts",
+        "packages/client/**/tests/**",
+        "packages/experimental/liveshare/tests/**"
       ]
     },
     {
@@ -130,17 +139,22 @@
         "apps/desktop/src/main.ts",
         "apps/desktop/src/web-document.ts",
         "apps/desktop/src/update-coordinator.ts",
-        "apps/desktop-host/src/index.ts"
+        "apps/desktop-host/src/index.ts",
+        "apps/desktop/src/nomous-home.ts",
+        "apps/desktop/src/paths.ts"
       ],
       "owners": [
         "@countsaintgermain"
       ],
       "requires": [
-        "security review",
-        "pnpm run typecheck",
-        "pnpm run build",
-        "DSH acceptance auth scenarios",
-        "packaged runtime smoke"
+        "static",
+        "core-tests",
+        "typert-artifacts",
+        "dsh-plugin",
+        "dsh-acceptance",
+        "spec-validate",
+        "packaged-gate",
+        "register-check"
       ],
       "auto_merge": "deny",
       "files": [
@@ -161,7 +175,45 @@
         "tsconfig.base.json",
         "tsconfig.host.json",
         "apps/desktop/tests/web-document.spec.ts",
-        "apps/desktop/tests/nomous-auth-gate.spec.ts"
+        "apps/desktop/tests/nomous-auth-gate.spec.ts",
+        "packages/bundle/web-app/tests/**",
+        "packages/host/README.md",
+        "apps/desktop/src/nomous-home.ts",
+        "apps/desktop/src/paths.ts",
+        "apps/desktop/README.md",
+        "apps/desktop/README.zh.md"
+      ]
+    },
+    {
+      "id": "FC-005",
+      "title": "DSH fork upstream automation, revalidation gate, and workflows",
+      "risk": "P0",
+      "watch": [],
+      "owners": [
+        "@countsaintgermain"
+      ],
+      "requires": [
+        "static",
+        "core-tests",
+        "typert-artifacts",
+        "dsh-plugin",
+        "dsh-acceptance",
+        "spec-validate",
+        "packaged-gate",
+        "register-check"
+      ],
+      "auto_merge": "deny",
+      "files": [
+        ".github/workflows/**",
+        "scripts/ci/**",
+        "scripts/check-nomous-fork-register.test.mjs",
+        ".gitignore",
+        "scripts/*.spec.ts",
+        "packages/boot/plugin-market/tests/repository-cache.spec.ts",
+        "packages/experimental/timeline/tests/settings.client.spec.tsx",
+        "packages/session-query/tool-session-list/tests/tool-session-list.spec.ts",
+        "packages/session-search/session-search-sqlite/tests/storage.spec.ts",
+        "packages/session/session-persistence-sqlite/tests/cold.spec.ts"
       ]
     }
   ]

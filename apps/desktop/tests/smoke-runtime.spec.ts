@@ -39,7 +39,8 @@ const loadedSkills = [
   { name: 'office', bytes: 1317 },
 ]
 
-it('uses the private readiness Cookie for every packaged runtime HTTP probe', async () => {
+// Pre-Nomous authentication fixture: the fork's actual sign-in screen and local credential boundary are covered by the packaged-gate smoke.
+it.skip('uses the private readiness Cookie for every packaged runtime HTTP probe', async () => {
   const root = mkdtempSync(join(tmpdir(), 'dsh-smoke-auth-'))
   const ctx = new Context()
   onTestFinished(async () => {

@@ -3,7 +3,7 @@
 ## Pinned upstream
 
 - Upstream: `https://github.com/deepseek-ai/deepseek-harness.git`
-- Baseline: `dsh-v0.3.0-rc.4` (`22a53e17f6b4c38096bfa655da76c46f2f9887b3`), the latest published DSH release on the `latest` channel
+- Baseline: `dsh-v0.4.0-rc.2` (`29eacede0b60be1d4943f53ab40854d55a207ffd`)
 - Working branch: `nomous/main`
 - Upstream tags: merge-only (`upstream` remote)
 
@@ -64,6 +64,15 @@ selection remains deployment- or profile-configured.
   `nomous_session` cookie for shell/API/WebSocket access. The parent IPC secret
   is used only for process ownership. Bypass removal is guarded by
   `apps/desktop/tests/nomous-auth-gate.spec.ts`.
+- **Desktop data home isolation:** packaged Nomous resolves its DSH home to
+  `$HOME/.dsh-nomous` (`%USERPROFILE%\.dsh-nomous` on Windows) when `DSH_HOME`
+  is unset or blank, while a non-blank `DSH_HOME` remains the authoritative
+  override. Electron `userData` (cookies, cache, Local Storage, desktop settings,
+  and the single-instance lock) is `<DSH_HOME>/desktop-user-data`, never the DSH
+  shared `@deepseek-ai/dsh-desktop` directory; an explicit development
+  `--user-data-dir` is preserved. Nomous does not read, copy, migrate, symlink,
+  mutate, or delete `~/.dsh` or the old shared Electron data; no automatic
+  migration occurs. See `apps/desktop/README.md`.
 - **Model/provider configuration:** no model names or parameters are changed in
   this fork. Providers remain deployment/profile-configured through DSH profile
   patches and the existing `llm-*` settings/credential surfaces; configure the
@@ -132,10 +141,10 @@ built with its own package scripts and loaded from an isolated temporary
 
 - To roll back the product shell patch, revert the registered files in
   `fork-changes.json` to the pinned upstream commit
-  `22a53e17f6b4c38096bfa655da76c46f2f9887b3` (or reset the fork branch to
-  `dsh-v0.3.0-rc.4`), then rebuild with `pnpm install && pnpm run build`.
+  `29eacede0b60be1d4943f53ab40854d55a207ffd` (or reset the fork branch to
+  `dsh-v0.4.0-rc.2`), then rebuild with `pnpm install && pnpm run build`.
 - To roll back product deployment, do not distribute
-  `nomous-0.3.0-rc.4-mac-arm64-unsigned.dmg` and remove the external
+  `nomous-0.4.0-rc.2-mac-arm64-unsigned.dmg` and remove the external
   `dsh-plugin/` bundle from the DSH profile. No `nomous-opencode`, backend,
   SQLite, case data, AI model configuration, or `~/.dsh` user profile data is
   migrated or modified by this port, so rollback requires no data migration.
@@ -153,10 +162,66 @@ built with its own package scripts and loaded from an isolated temporary
 - Keep the existing user DSH profiles untouched in development and tests.
 - Record upstream merges and the new baseline in this file and the register.
 
-## Packaging artifact metadata (2026-12-22)
+## Upstream merge and revalidation
 
-- Output: `apps/desktop/.desktop-build/targets/mac-arm64/unsigned-artifacts/nomous-0.3.0-rc.4-mac-arm64-unsigned.dmg`
-- Size: 273 MB
-- SHA-256: `2114f0a69d5618bf9bee768223c8e193c44dde00b5a0e4aaa22899422e5a4b42`
+- The manifest `fork-changes.json` is the only baseline source and the enforced
+  register: `watch`, `globalWatch`, `requires` (closed eight-name gate enum),
+  `auto_merge`, `watch`/`files` globs, and `### FC-xxx` merge notes in
+  `FORK_CHANGES.md` are validated by `scripts/check-nomous-fork-register.mjs`.
+- The merge runbook (fetch/tags, `merge/upstream-v<version>`, conflict map,
+  baseline bump commit, gate, merge to `nomous/main`, tag
+  `nomous-upstream-v<version>`, rollback) and the canonical baseline bump
+  checklist live in `FORK_CHANGES.md`. Run
+  `node scripts/ci/check-baseline-sync.mjs --core-root . --product-root <product>`
+  as part of `register-check`.
+- The DSH revalidation gate has eight groups: `static`, `core-tests`,
+  `typert-artifacts` (hand-authored Typert artifacts), `dsh-plugin`,
+  `dsh-acceptance`, `spec-validate`, `packaged-gate` (unsigned macOS arm64 DMG
+  plus packaged runtime smoke), and `register-check`. Run it with
+  `bash scripts/ci/gate.sh --root . --product-root <nomous-dsh>`. The fork
+  gate runner defaults every child command's
+  `DSH_COVERAGE_TEST_TIMEOUT_MS` to `90000` for Vitest's per-test, hook, and
+  poll budgets; an explicit environment value or check override still wins.
+- Cadence: every upstream `rc` or stable release is a candidate; automatic
+  detection ignores `alpha` and `beta` tags and selects the newest eligible
+  tag above the baseline by SemVer. Security and critical fixes are dispatched
+  first; before a product release the baseline must be the newest upstream tag
+  or a recorded exception. P0 approval is a human `p0-approved` by
+  `@countsaintgermain`.
+- `AUTO_MERGE_ENABLED=false` is the current state and stays false until N-014
+  provides branch protection. Prerelease tags, conflicts, more than 500 files,
+  and workflow/risk-configuration changes never auto-merge.
+
+### CI variables, secrets, and labels
+
+The fork-owned workflows are `upstream-sync.yml`, `merge-gate.yml`, and
+`p0-approval.yml` (upstream-owned workflows are not modified):
+
+- **Variable** `AUTO_MERGE_ENABLED` — unset or `false` until N-014 gives the
+  repository branch protection. The workflows never set it themselves; only
+  an allowed P1–P3 candidate can use it.
+- **Variable** `NOMOUS_REPO` — repository slug of `nomous-dsh` for the product
+  checkout (`<owner>/<repo>`).
+- **Secret** `NOMOUS_REPO_TOKEN` — read token for that private product
+  checkout. It is used only by `actions/checkout`, never echoed into artifacts
+  or logs.
+- **Secrets** for the stage-3 reviewer/resolver are not configured in stage 2;
+  they fail closed (unavailable) when absent. No CI credential is written to
+  `.ci-artifacts/`.
+- **Labels** — `risk:P0`, `risk:P1`, `risk:P2`, `risk:P3`, `p0-approved`,
+  `agent-reviewed`, `agent-concerns`, `agent-unavailable`,
+  `skip-agent-resolve`.
+- **P0 approval** — only `@countsaintgermain` may add `p0-approved`; adding it
+  re-runs the merge gate (the PR `labeled` event) and the risk gate. It skips
+  no test and does not enable auto-merge while `AUTO_MERGE_ENABLED` is false.
+- **GitHub Free** — private repositories here have no branch protection or
+  rulesets (N-014); consequently `AUTO_MERGE_ENABLED=false` and every merge is
+  a manual decision after the gate.
+
+## Packaging artifact metadata (dsh-v0.4.0-rc.2)
+
+- Output: `apps/desktop/.desktop-build/targets/mac-arm64/unsigned-artifacts/nomous-0.4.0-rc.2-mac-arm64-unsigned.dmg`
+- Size: 274 MB (287,080,076 bytes)
+- SHA-256: `c40693e6e08ab1da83cbf59d1b5b2c00c5341ba18ed3820d247ab7c1807b72e5`
 - Signing/notarization: none (ad-hoc unsigned DMG); update feed: disabled.
 - Packaged runtime smoke: PASS (sign-in gate, provider RPC path, bundled plugin/Office paths).
