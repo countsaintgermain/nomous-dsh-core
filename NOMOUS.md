@@ -182,11 +182,12 @@ built with its own package scripts and loaded from an isolated temporary
   gate runner defaults every child command's
   `DSH_COVERAGE_TEST_TIMEOUT_MS` to `90000` for Vitest's per-test, hook, and
   poll budgets; an explicit environment value or check override still wins.
-- Cadence: every upstream release including a prerelease is a candidate and
-  the newest tag above the baseline is selected by SemVer; security and
-  critical fixes are dispatched first; before a product release the baseline
-  must be the newest upstream tag or a recorded exception. P0 approval is a
-  human `p0-approved` by `@countsaintgermain`.
+- Cadence: every upstream `rc` or stable release is a candidate; automatic
+  detection ignores `alpha` and `beta` tags and selects the newest eligible
+  tag above the baseline by SemVer. Security and critical fixes are dispatched
+  first; before a product release the baseline must be the newest upstream tag
+  or a recorded exception. P0 approval is a human `p0-approved` by
+  `@countsaintgermain`.
 - `AUTO_MERGE_ENABLED=false` is the current state and stays false until N-014
   provides branch protection. Prerelease tags, conflicts, more than 500 files,
   and workflow/risk-configuration changes never auto-merge.

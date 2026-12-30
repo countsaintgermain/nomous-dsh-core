@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { compareVersions, isDshPrerelease, parseDshTag } from './lib/semver.mjs'
+import { compareVersions, isDshPrerelease, isMergeCandidateTag, parseDshTag } from './lib/semver.mjs'
 
 function listTags(root) {
   return execFileSync('git', ['tag', '--list', 'dsh-v*'], { cwd: root, encoding: 'utf8' })
@@ -21,7 +21,7 @@ export function detectTag({ root = process.cwd(), baseline, requestedTag = null,
     return { tag: requestedTag, baseline, explicit: true, prerelease: isDshPrerelease(requestedTag) }
   }
   const newer = allTags
-    .filter((tag) => parseDshTag(tag) !== null && compareVersions(tag, baseline) > 0)
+    .filter((tag) => isMergeCandidateTag(tag) && compareVersions(tag, baseline) > 0)
     .sort(compareVersions)
   const candidate = newer.at(-1) ?? null
   if (!candidate) {

@@ -25,6 +25,31 @@ test('no newer tag reports no candidate', () => {
   assert.equal(result.reason, 'no-newer-tag')
 })
 
+test('automatic detection ignores alpha and beta tags above the baseline', () => {
+  const result = detectTag({
+    baseline: 'dsh-v0.4.0-rc.2',
+    tags: ['dsh-v0.4.0-rc.2', 'dsh-v0.4.1-alpha.1', 'dsh-v0.4.1-beta.1'],
+  })
+  assert.equal(result.tag, null)
+  assert.equal(result.reason, 'no-newer-tag')
+})
+
+test('automatic detection picks a newer rc over a numerically higher alpha', () => {
+  const result = detectTag({
+    baseline: 'dsh-v0.4.0-rc.2',
+    tags: ['dsh-v0.4.0-rc.2', 'dsh-v0.4.0-rc.3', 'dsh-v0.4.1-alpha.1'],
+  })
+  assert.equal(result.tag, 'dsh-v0.4.0-rc.3')
+})
+
+test('automatic detection keeps stable releases eligible over alpha tags', () => {
+  const result = detectTag({
+    baseline: 'dsh-v0.4.0-rc.2',
+    tags: ['dsh-v0.4.0-rc.2', 'dsh-v0.4.0', 'dsh-v0.4.1-alpha.1'],
+  })
+  assert.equal(result.tag, 'dsh-v0.4.0')
+})
+
 test('a manual dispatch can request a specific tag', () => {
   const result = detectTag({
     baseline: 'dsh-v0.3.0-rc.4',

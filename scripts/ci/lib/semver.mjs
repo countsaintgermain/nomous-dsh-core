@@ -48,3 +48,9 @@ export function isDshPrerelease(tag) {
   const parsed = parseDshTag(tag)
   return parsed !== null && parsed.prerelease.length > 0
 }
+
+export function isMergeCandidateTag(tag) {
+  const parsed = parseDshTag(tag)
+  if (parsed === null) return false
+  return parsed.prerelease.length === 0 || parsed.prerelease[0] === 'rc'
+}

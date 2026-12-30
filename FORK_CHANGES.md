@@ -129,9 +129,11 @@ hand-written copies are checked by `scripts/ci/check-baseline-sync.mjs`.
 
 ## Cadence and approval
 
-- Every upstream release, including a prerelease `dsh-v…-rc.N`, is a merge
-  candidate. Detection follows upstream git tags, not npm dist-tags, and
-  selects the newest tag above the manifest baseline by SemVer precedence.
+- Every upstream `rc` or stable release, including a prerelease
+  `dsh-v…-rc.N`, is a merge candidate. Automatic detection ignores `alpha` and
+  `beta` tags and selects the newest eligible tag above the manifest baseline
+  by SemVer precedence; detection follows upstream git tags, not npm
+  dist-tags.
 - Security and critical fixes are fast-tracked by a manual
   `workflow_dispatch` naming the tag. Before a product release, the baseline
   must be the newest upstream tag or the release record must state an accepted
